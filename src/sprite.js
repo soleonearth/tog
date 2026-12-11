@@ -67,8 +67,13 @@ class Sprite {
     );
   }
 
+  /**
+   * @param {number} row
+   * @param {number} frameCount
+   * @param {number} [startColumn]
+   */
   setAnimation(row, frameCount, startColumn = 0) {
-    if (this.row == row && this.startColumn === startColumn) return;
+    if (this.row === row && this.startColumn === startColumn) return;
 
     this.row = row;
     this.frameCount = frameCount;

@@ -10,6 +10,7 @@ class TextScene extends Scene {
   timer = 0;
   isTyping = true;
 
+  /** @param {Array<string>} texts */
   constructor(texts) {
     super();
 
@@ -69,10 +70,10 @@ class TextScene extends Scene {
   }
 
   /**
-   * @param {HTMLCanvasElement} canvas
-   * @param {CanvasRenderingContext2D} ctx
+   * @param {HTMLCanvasElement} _canvas
+   * @param {CanvasRenderingContext2D} _ctx
    */
-  renderWorld(canvas, ctx) {}
+  renderWorld(_canvas, _ctx) {}
 
   onClick() {
     if (!this.isDone()) {

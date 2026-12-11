@@ -1,10 +1,11 @@
 import Scene from "../scene.js";
 
 /** @import Asset from "./asset.js"; */
+/** @import Vec2 from "../vec2.js"; */
 
-/** @template {Record<string, Asset<any>>} T */
+/** @template {Record<string, Asset<unknown>>} T */
 class Loader extends Scene {
-  /** @type {{ [K in keyof T]: { loaded: number, total: number, } }} */
+  /** @type {Record<string, { loaded: number, total: number, }>} */
   progress = {};
   progressPercentage = 0;
   maxSpeed = 0.001;
@@ -18,8 +19,12 @@ class Loader extends Scene {
 
   /** @returns {Promise<{ [K in keyof T]: T[K] extends Asset<infer V> ? V: never }>} */
   async load() {
+    /**
+     * @param {string} key
+     * @returns {import("./asset.js").onProgressCallback}
+     */
     const mkOnProgress = (key) => (loaded, total) => {
-      this.progress.key = { loaded, total };
+      this.progress[key] = { loaded, total };
     };
     const entries = await Promise.all(
       Object.entries(this.assets).map(async ([key, asset]) => [
@@ -34,10 +39,11 @@ class Loader extends Scene {
 
   /**
    * @param {number} dt
+   * @returns {boolean}
    */
   update(dt) {
     const values = Object.values(this.progress);
-    if (values.length == 0) return;
+    if (values.length === 0) return this.isDone;
 
     const { total, loaded } = values.reduce(
       (prev, curr) => ({
@@ -48,12 +54,7 @@ class Loader extends Scene {
     );
     const newPercentage = loaded / total;
     const diff = newPercentage - this.progressPercentage;
-    let speed = Math.min(diff / dt, this.maxSpeed);
-
-    if (speed > this.maxSpeed) {
-      this.progressPercentage += this.maxSpeed * dt;
-    } else {
-    }
+    const speed = Math.min(diff / dt, this.maxSpeed);
 
     this.progressPercentage = Math.min(1, this.progressPercentage + speed * dt);
 
@@ -98,16 +99,16 @@ class Loader extends Scene {
   }
 
   /**
-   * @param {HTMLCanvasElement} canvas
-   * @param {CanvasRenderingContext2D} ctx
+   * @param {HTMLCanvasElement} _canvas
+   * @param {CanvasRenderingContext2D} _ctx
    */
-  renderWorld(canvas, ctx) {}
+  renderWorld(_canvas, _ctx) {}
 
   /**
-   * @param {Vec2} pos
-   * @param {boolean} left
+   * @param {Vec2} _pos
+   * @param {boolean} _left
    */
-  onClick(pos, left) {}
+  onClick(_pos, _left) {}
 }
 
 export default Loader;

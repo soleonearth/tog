@@ -11,7 +11,7 @@ class Player {
 
   /** @param {HTMLImageElement} image */
   constructor(image) {
-    this.sprite = new Sprite(image);
+    this.sprite = new Sprite(image, new Vec2(100, 100), 6, 200);
   }
 
   /** @param {number} dt */
@@ -19,6 +19,10 @@ class Player {
     this.sprite.update(dt);
   }
 
+  /**
+   * @param {HTMLCanvasElement} canvas
+   * @param {CanvasRenderingContext2D} ctx
+   */
   render(canvas, ctx) {
     this.sprite.render(ctx, this.position, Player.spriteSize);
   }

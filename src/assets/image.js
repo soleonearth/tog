@@ -1,6 +1,6 @@
 import Asset, { download } from "./asset.js";
 
-/** @extends {Asset<HTMLImageElement>} */
+/** @augments {Asset<HTMLImageElement>} */
 class ImageAsset extends Asset {
   /** @type {string} */
   url;

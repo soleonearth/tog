@@ -8,37 +8,37 @@ class Scene {
   }
 
   /**
-   * @param {number} dt
+   * @param {number} _dt
    * @returns {boolean}
    */
-  update(dt) {
-    throw new Error("Scene.update() must be implemented by subclass");
+  update(_dt) {
+    return unimplemented("update");
   }
 
   /**
    * Render stuff in screen space
-   * @param {HTMLCanvasElement} canvas
-   * @param {CanvasRenderingContext2D} ctx
+   * @param {HTMLCanvasElement} _canvas
+   * @param {CanvasRenderingContext2D} _ctx
    */
-  renderScreen(canvas, ctx) {
-    throw new Error("Scene.renderScreen() must be implemented by subclass");
+  renderScreen(_canvas, _ctx) {
+    unimplemented("renderScreen");
   }
 
   /**
    * Render stuff in world space
-   * @param {HTMLCanvasElement} canvas
-   * @param {CanvasRenderingContext2D} ctx
+   * @param {HTMLCanvasElement} _canvas
+   * @param {CanvasRenderingContext2D} _ctx
    */
-  renderWorld(canvas, ctx) {
-    throw new Error("Scene.renderWorld() must be implemented by subclass");
+  renderWorld(_canvas, _ctx) {
+    unimplemented("renderWorld");
   }
 
   /**
-   * @param {Vec2} pos
-   * @param {boolean} left
+   * @param {Vec2} _pos
+   * @param {boolean} _left
    */
-  onClick(pos, left) {
-    throw new Error("Scene.onClick() must be implemented by subclass");
+  onClick(_pos, _left) {
+    unimplemented("onClick");
   }
 
   /**
@@ -59,6 +59,16 @@ class Scene {
       canvas.height / 2 - padding,
     );
   }
+}
+
+/**
+ * @param {string} name
+ * @returns {never}
+ */
+function unimplemented(name) {
+  throw new Error(
+    "Method Scene." + name + "() must be implemented by subclass",
+  );
 }
 
 export default Scene;

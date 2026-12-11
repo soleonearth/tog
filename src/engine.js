@@ -2,7 +2,6 @@ import Camera from "./camera.js";
 import Renderer from "./renderer.js";
 import TextScene from "./textScene.js";
 import Vec2 from "./vec2.js";
-import Scene001Intro from "./scenes/001-intro.js";
 import Loader from "./assets/loader.js";
 import ImageAsset from "./assets/image.js";
 
@@ -47,7 +46,9 @@ class Engine {
   }
 
   start() {
+    /** @type {number} */
     let lastTime;
+    /** @param {number} t */
     const _loop = (t) => {
       const dt = t - lastTime;
       this.loop(dt);

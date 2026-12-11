@@ -10,10 +10,10 @@ class Asset {
   constructor() {}
 
   /**
-   * @param {onProgressCallback} onProgress
+   * @param {onProgressCallback} _onProgress
    * @returns {Promise<T>}
    */
-  async load(onProgress = () => {}) {
+  async load(_onProgress = () => {}) {
     throw new Error("Asset.load() must be implemented by subclass");
   }
 }
@@ -34,8 +34,8 @@ function download(url, onProgress = () => {}) {
       onProgress(e.loaded, e.total);
     };
 
-    xhr.onload = (e) => {
-      if ((xhr.status >= 200) & (xhr.status < 300)) {
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
         resolve(xhr.response);
       } else {
         reject(new Error(`HTTP ${xhr.status}`));

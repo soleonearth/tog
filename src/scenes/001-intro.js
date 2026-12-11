@@ -3,8 +3,6 @@ import Sprite from "../sprite.js";
 import Vec2 from "../vec2.js";
 
 class Scene001Intro extends Scene {
-  /** @type {HTMLImageElement} */
-  playerSpriteImage;
   /** @type {Sprite} */
   playerSprite;
   playerSpriteLoaded = false;
@@ -50,16 +48,16 @@ class Scene001Intro extends Scene {
   }
 
   /**
-   * @param {HTMLCanvasElement} canvas
-   * @param {CanvasRenderingContext2D} ctx
+   * @param {HTMLCanvasElement} _canvas
+   * @param {CanvasRenderingContext2D} _ctx
    */
-  renderWorld(canvas, ctx) {}
+  renderWorld(_canvas, _ctx) {}
 
   /**
-   * @param {Vec2} pos
-   * @param {boolean} left
+   * @param {Vec2} _pos
+   * @param {boolean} _left
    */
-  onClick(pos, left) {}
+  onClick(_pos, _left) {}
 }
 
 export default Scene001Intro;
