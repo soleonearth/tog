@@ -20,13 +20,19 @@
     "lint": "eslint src",
     "lint:fix": "eslint src --fix",
     "typecheck": "tsc --noEmit",
-    "check": "npm run lint && npm run typecheck"
+    "check": "npm run lint && npm run typecheck",
+    "build": "node scripts/build.mjs",
+    "preview": "vite preview",
+    "dev": "vite --host"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "eslint": "^10.16.0",
     "eslint-plugin-jsdoc": "^65.8.0",
     "globals": "^17.15.0",
-    "typescript": "^6.0.3"
+    "html-minifier-terser": "^7.2.0",
+    "sharp": "^0.35.6",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.2"
   }
 }
