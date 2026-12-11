@@ -1,0 +1,32 @@
+{
+  "name": "tog",
+  "version": "1.0.0",
+  "description": "Tower of God",
+  "keywords": [
+    "tog"
+  ],
+  "homepage": "https://github.com/soleonearth/tog#readme",
+  "bugs": {
+    "url": "https://github.com/soleonearth/tog/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/soleonearth/tog.git"
+  },
+  "license": "MIT",
+  "author": "Rahmat <soleonearth@gmail.com>",
+  "type": "commonjs",
+  "scripts": {
+    "lint": "eslint src",
+    "lint:fix": "eslint src --fix",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run lint && npm run typecheck"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "eslint-plugin-jsdoc": "^65.8.0",
+    "globals": "^17.15.0",
+    "typescript": "^6.0.3"
+  }
+}
