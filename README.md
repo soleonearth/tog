@@ -1,5 +1,7 @@
 # Tower of God
 
+![Screenshot](./screenshot.png)
+
 A 2D platformer game based on the series Tower of God.
 
 play it [here](https://soleonearth.github.io/tog/).
