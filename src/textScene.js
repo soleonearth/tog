@@ -16,7 +16,10 @@ class TextScene extends Scene {
     this.texts = texts;
   }
 
-  /** @param {number} dt */
+  /**
+   * @param {number} dt
+   * @returns {boolean}
+   */
   update(dt) {
     if (!this.isTyping) return;
 
@@ -38,6 +41,8 @@ class TextScene extends Scene {
         break;
       }
     }
+
+    return this.isDone();
   }
 
   /**
@@ -59,14 +64,7 @@ class TextScene extends Scene {
 
     ctx.fillText(this.currentText, 0, 0);
     if (!this.isTyping) {
-      ctx.textAlign = "right";
-      ctx.textBaseline = "bottom";
-      const padding = 40;
-      ctx.fillText(
-        "[Click]",
-        canvas.width / 2 - padding,
-        canvas.height / 2 - padding,
-      );
+      this.showClickIndicator(canvas, ctx);
     }
   }
 

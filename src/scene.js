@@ -9,7 +9,10 @@ class Scene {
     }
   }
 
-  /** @param {number} dt */
+  /**
+   * @param {number} dt
+   * @returns {boolean}
+   */
   update(dt) {
     throw new Error("Scene.update() must be implemented by subclass");
   }
@@ -28,6 +31,24 @@ class Scene {
    */
   onClick(pos, left) {
     throw new Error("Scene.onClick() must be implemented by subclass");
+  }
+
+  /**
+   * Draws a "[Click]" indicator on the bottom left of the screen
+   * @param {HTMLCanvasElement} canvas
+   * @param {CanvasRenderingContext2D} ctx
+   */
+  showClickIndicator(canvas, ctx) {
+    ctx.fillStyle = "white";
+    ctx.font = "24px Arial";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "bottom";
+    const padding = 40;
+    ctx.fillText(
+      "[Click]",
+      canvas.width / 2 - padding,
+      canvas.height / 2 - padding,
+    );
   }
 }
 

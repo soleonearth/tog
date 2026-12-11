@@ -11,7 +11,6 @@ class Scene001Intro extends Scene {
 
   constructor() {
     super();
-    console.log("yo");
     const image = new Image();
     image.src = "assets/sprites/player.png";
     image.onerror = (e) => {
