@@ -2,6 +2,7 @@ import Camera from "./camera.js";
 import Renderer from "./renderer.js";
 import TextScene from "./textScene.js";
 import Vec2 from "./vec2.js";
+import Scene001Intro from "./scenes/001-intro.js";
 
 class Engine {
   /** @type {Renderer} */
@@ -16,17 +17,18 @@ class Engine {
   constructor(canvas) {
     this.renderer = new Renderer(canvas);
     this.camera = new Camera();
-    this.currentScene = new TextScene([
-      "What do you desire?",
-      "Money and wealth?",
-      "Honor and pride?",
-      "Authority and power?",
-      "Revenge?",
-      "Or",
-      "Something that transcends all these?",
-      "Whatever you desire ...",
-      "... is here.",
-    ]);
+    // this.currentScene = new TextScene([
+    //   "What do you desire?",
+    //   "Money and wealth?",
+    //   "Honor and pride?",
+    //   "Authority and power?",
+    //   "Revenge?",
+    //   "Or",
+    //   "Something that transcends all these?",
+    //   "Whatever you desire ...",
+    //   "... is here.",
+    // ]);
+    this.currentScene = new Scene001Intro();
 
     this.attachEventListeners();
   }

@@ -43,6 +43,13 @@ class Vec2 {
   mag() {
     return Math.hypot(this.x, this.y);
   }
+
+  /**
+   * @returns {Vec2}
+   */
+  copy() {
+    return new Vec2(this.x, this.y);
+  }
 }
 
 export default Vec2;
