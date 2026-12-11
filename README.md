@@ -8,7 +8,7 @@ play it [here](https://soleonearth.github.io/tog/).
 
 Currently there is nothing much to actually _play_, just a player in the deep void with no land to stand on, swinging his sword.
 
-Working on the level desing.
+Working on the level design.
 
 ## Build it locally
 
