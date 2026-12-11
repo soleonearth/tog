@@ -4,17 +4,18 @@ class Sprite {
   /** @type {HTMLImageElement} */
   image;
 
-  row = 0;
-  startColumn = 0;
-
-  currentFrame = 0;
-  elapsedTime = 0;
   /** @type {Vec2} */
   frameSize;
   /** @type {number} */
-  frameCount;
-  /** @type {number} */
   frameDuration;
+
+  /** @type {Animation} */
+  animation;
+
+  /**
+   * @type {Animation | null}
+   */
+  oneShot = null;
 
   /**
    * @param {HTMLImageElement} image
@@ -26,20 +27,46 @@ class Sprite {
     this.image = image;
 
     this.frameSize = frameSize;
-    this.frameCount = frameCount;
     this.frameDuration = frameDuration;
+
+    this.animation = new Animation(0, frameCount);
   }
 
   /** @param {number} dt */
   update(dt) {
-    if (this.frameCount <= 1) return;
+    if (this.oneShot) {
+      const result = this.processAnimation(this.oneShot, dt, true);
+      if (!result.finished) return;
 
-    this.elapsedTime += dt;
-
-    while (this.elapsedTime >= this.frameDuration) {
-      this.elapsedTime -= this.frameDuration;
-      this.currentFrame = (this.currentFrame + 1) % this.frameCount;
+      this.oneShot = null;
+      dt = result.timeRemaing;
     }
+
+    this.processAnimation(this.animation, dt, false);
+  }
+
+  /**
+   * @param {Animation} animation
+   * @param {number} dt
+   * @param {boolean} once
+   * @returns {{ finished: boolean, timeRemaing: number }}
+   */
+  processAnimation(animation, dt, once) {
+    animation.elapsedTime += dt;
+
+    while (animation.elapsedTime >= this.frameDuration) {
+      animation.elapsedTime -= this.frameDuration;
+      animation.currentFrame++;
+      if (animation.currentFrame >= animation.frameCount) {
+        if (once) {
+          return { finished: true, timeRemaing: animation.elapsedTime };
+        } else {
+          animation.currentFrame = 0;
+        }
+      }
+    }
+
+    return { finished: false, timeRemaing: animation.elapsedTime };
   }
 
   /**
@@ -48,8 +75,10 @@ class Sprite {
    * @param {Vec2} size
    */
   render(ctx, pos, size) {
-    const sx = (this.startColumn + this.currentFrame) * this.frameSize.x;
-    const sy = this.row * this.frameSize.y;
+    const animation = this.oneShot ?? this.animation;
+    const sx =
+      (animation.startColumn + animation.currentFrame) * this.frameSize.x;
+    const sy = animation.row * this.frameSize.y;
 
     ctx.imageSmoothingEnabled = false;
     ctx.save();
@@ -73,13 +102,47 @@ class Sprite {
    * @param {number} [startColumn]
    */
   setAnimation(row, frameCount, startColumn = 0) {
-    if (this.row === row && this.startColumn === startColumn) return;
+    if (
+      this.animation.row === row &&
+      this.animation.startColumn === startColumn
+    )
+      return;
 
+    this.animation = new Animation(row, frameCount, startColumn);
+  }
+
+  /**
+   * @param {number} row
+   * @param {number} frameCount
+   * @param {number} [startColumn]
+   */
+  playOnce(row, frameCount, startColumn = 0) {
+    if (this.oneShot) return;
+    this.oneShot = new Animation(row, frameCount, startColumn);
+  }
+}
+
+class Animation {
+  /** @type {number} */
+  row;
+  /** @type {number} */
+  startColumn;
+  /** @type {number} */
+  frameCount;
+  /** @type {number} */
+  currentFrame = 0;
+  /** @type {number} */
+  elapsedTime = 0;
+
+  /**
+   * @param {number} row
+   * @param {number} frameCount
+   * @param {number} [startColumn]
+   */
+  constructor(row, frameCount, startColumn = 0) {
     this.row = row;
     this.frameCount = frameCount;
     this.startColumn = startColumn;
-    this.currentFrame = 0;
-    this.elapsedTime = 0;
   }
 }
 

@@ -1,24 +1,17 @@
+import Player from "../player.js";
 import Scene from "../scene.js";
-import Sprite from "../sprite.js";
-import Vec2 from "../vec2.js";
+
+/** @import AssetStore from "../assets/store.js"; */
+/** @import Vec2 from "../vec2.js"; */
 
 class Scene001Intro extends Scene {
-  /** @type {Sprite} */
-  playerSprite;
-  playerSpriteLoaded = false;
+  /** @type {Player} */
+  player;
 
-  constructor() {
+  /** @param {AssetStore} assetStore  */
+  constructor(assetStore) {
     super();
-    const image = new Image();
-    image.src = "assets/sprites/player.png";
-    image.onerror = (e) => {
-      console.error(e);
-    };
-    image.onload = () => {
-      this.playerSpriteLoaded = true;
-    };
-    this.playerSprite = new Sprite(image, new Vec2(100, 100), 6, 200);
-    this.playerSprite.setAnimation(1, 8);
+    this.player = new Player(assetStore);
   }
 
   /**
@@ -26,7 +19,7 @@ class Scene001Intro extends Scene {
    * @returns {boolean}
    */
   update(dt) {
-    this.playerSprite.update(dt);
+    this.player.update(dt);
     return false;
   }
 
@@ -42,9 +35,7 @@ class Scene001Intro extends Scene {
       canvas.width,
       canvas.height,
     );
-    if (this.playerSpriteLoaded) {
-      this.playerSprite.render(ctx, new Vec2(0, 0), new Vec2(300, 300));
-    }
+    this.player.render(ctx);
   }
 
   /**
@@ -55,9 +46,11 @@ class Scene001Intro extends Scene {
 
   /**
    * @param {Vec2} _pos
-   * @param {boolean} _left
+   * @param {boolean} left
    */
-  onClick(_pos, _left) {}
+  onClick(_pos, left) {
+    this.player.playOnce(left ? 2 : 3);
+  }
 }
 
 export default Scene001Intro;

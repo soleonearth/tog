@@ -8,7 +8,7 @@ class Loader extends Scene {
   /** @type {Record<string, { loaded: number, total: number, }>} */
   progress = {};
   progressPercentage = 0;
-  maxSpeed = 0.001;
+  maxSpeed = 0.003;
   isDone = false;
 
   /** @param {T} assets */
