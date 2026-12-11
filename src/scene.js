@@ -9,9 +9,7 @@ class Scene {
     }
   }
 
-  /**
-   * @param {number} dt
-   */
+  /** @param {number} dt */
   update(dt) {
     throw new Error("Scene.update() must be implemented by subclass");
   }

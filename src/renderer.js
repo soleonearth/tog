@@ -7,9 +7,7 @@ class Renderer {
   /** @type {CanvasRenderingContext2D} */
   ctx;
 
-  /**
-   * @param {HTMLCanvasElement} canvas
-   */
+  /** @param {HTMLCanvasElement} canvas */
   constructor(canvas) {
     const ctx = canvas.getContext("2d");
     if (!ctx) {

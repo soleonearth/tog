@@ -9,16 +9,12 @@ class Player {
 
   static spriteSize = new Vec2(400, 400);
 
-  /**
-   * @param {HTMLImageElement} image
-   */
+  /** @param {HTMLImageElement} image */
   constructor(image) {
     this.sprite = new Sprite(image);
   }
 
-  /**
-   * @param {number} dt
-   */
+  /** @param {number} dt */
   update(dt) {
     this.sprite.update(dt);
   }

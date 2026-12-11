@@ -37,16 +37,12 @@ class Vec2 {
     return new Vec2(this.x * factor, this.y * factor);
   }
 
-  /**
-   * @returns {number}
-   */
+  /** @returns {number} */
   mag() {
     return Math.hypot(this.x, this.y);
   }
 
-  /**
-   * @returns {Vec2}
-   */
+  /** @returns {Vec2} */
   copy() {
     return new Vec2(this.x, this.y);
   }

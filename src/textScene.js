@@ -16,9 +16,7 @@ class TextScene extends Scene {
     this.texts = texts;
   }
 
-  /**
-   * @param {number} dt
-   */
+  /** @param {number} dt */
   update(dt) {
     if (!this.isTyping) return;
 
@@ -72,9 +70,7 @@ class TextScene extends Scene {
     }
   }
 
-  /**
-   * @returns {boolean}
-   */
+  /** @returns {boolean} */
   isDone() {
     return (
       this.texts.length === 0 ||

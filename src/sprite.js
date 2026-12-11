@@ -30,9 +30,7 @@ class Sprite {
     this.frameDuration = frameDuration;
   }
 
-  /**
-   * @param {number} dt
-   */
+  /** @param {number} dt */
   update(dt) {
     if (this.frameCount <= 1) return;
 

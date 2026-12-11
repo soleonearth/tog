@@ -11,9 +11,7 @@ class Engine {
   camera;
   currentScene;
 
-  /**
-   * @param {HTMLCanvasElement} canvas
-   */
+  /** @param {HTMLCanvasElement} canvas */
   constructor(canvas) {
     this.renderer = new Renderer(canvas);
     this.camera = new Camera();
@@ -45,9 +43,7 @@ class Engine {
     requestAnimationFrame(_loop);
   }
 
-  /**
-   * @param {number} dt
-   */
+  /** @param {number} dt */
   loop(dt) {
     this.currentScene.update(dt);
     this.renderer.render(this.currentScene, this.camera);

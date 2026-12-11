@@ -24,9 +24,7 @@ class Scene001Intro extends Scene {
     this.playerSprite.setAnimation(1, 8);
   }
 
-  /**
-   * @param {number} dt
-   */
+  /** @param {number} dt */
   update(dt) {
     this.playerSprite.update(dt);
   }
