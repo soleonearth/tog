@@ -39,7 +39,7 @@ class Sprite {
       if (!result.finished) return;
 
       this.oneShot = null;
-      dt = result.timeRemaing;
+      dt = result.timeRemaining;
     }
 
     this.processAnimation(this.animation, dt, false);
@@ -49,7 +49,7 @@ class Sprite {
    * @param {Animation} animation
    * @param {number} dt
    * @param {boolean} once
-   * @returns {{ finished: boolean, timeRemaing: number }}
+   * @returns {{ finished: boolean, timeRemaining: number }}
    */
   processAnimation(animation, dt, once) {
     animation.elapsedTime += dt;
@@ -59,14 +59,14 @@ class Sprite {
       animation.currentFrame++;
       if (animation.currentFrame >= animation.frameCount) {
         if (once) {
-          return { finished: true, timeRemaing: animation.elapsedTime };
+          return { finished: true, timeRemaining: animation.elapsedTime };
         } else {
           animation.currentFrame = 0;
         }
       }
     }
 
-    return { finished: false, timeRemaing: animation.elapsedTime };
+    return { finished: false, timeRemaining: animation.elapsedTime };
   }
 
   /**
