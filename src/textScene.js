@@ -21,7 +21,7 @@ class TextScene extends Scene {
    * @returns {boolean}
    */
   update(dt) {
-    if (!this.isTyping) return;
+    if (!this.isTyping) return this.isDone();
 
     const text = this.texts[this.currentTextIndex];
 
@@ -49,7 +49,7 @@ class TextScene extends Scene {
    * @param {HTMLCanvasElement} canvas
    * @param {CanvasRenderingContext2D} ctx
    */
-  render(canvas, ctx) {
+  renderScreen(canvas, ctx) {
     ctx.fillStyle = "black";
     ctx.fillRect(
       -canvas.width / 2,
@@ -65,6 +65,18 @@ class TextScene extends Scene {
     ctx.fillText(this.currentText, 0, 0);
     if (!this.isTyping) {
       this.showClickIndicator(canvas, ctx);
+    }
+  }
+
+  /**
+   * @param {HTMLCanvasElement} canvas
+   * @param {CanvasRenderingContext2D} ctx
+   */
+  renderWorld(canvas, ctx) {}
+
+  onClick() {
+    if (!this.isDone()) {
+      this.nextText();
     }
   }
 
@@ -91,14 +103,6 @@ class TextScene extends Scene {
     this.currentText = "";
     this.timer = 0;
     this.isTyping = true;
-  }
-
-  onClick() {
-    if (this.isDone()) {
-      this.onComplete();
-    } else {
-      this.nextText();
-    }
   }
 }
 

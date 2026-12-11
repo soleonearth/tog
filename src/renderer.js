@@ -31,12 +31,13 @@ class Renderer {
 
     ctx.save();
 
-    ctx.translate(
-      canvas.width / 2 - camera.position.x,
-      canvas.height / 2 - camera.position.y,
-    );
+    ctx.translate(canvas.width / 2, canvas.height / 2);
 
-    scene.render(canvas, ctx);
+    scene.renderScreen(canvas, ctx);
+
+    ctx.translate(-camera.position.x, -camera.position.y);
+
+    scene.renderWorld(canvas, ctx);
 
     ctx.restore();
   }

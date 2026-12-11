@@ -23,16 +23,20 @@ class Scene001Intro extends Scene {
     this.playerSprite.setAnimation(1, 8);
   }
 
-  /** @param {number} dt */
+  /**
+   * @param {number} dt
+   * @returns {boolean}
+   */
   update(dt) {
     this.playerSprite.update(dt);
+    return false;
   }
 
   /**
    * @param {HTMLCanvasElement} canvas
    * @param {CanvasRenderingContext2D} ctx
    */
-  render(canvas, ctx) {
+  renderScreen(canvas, ctx) {
     ctx.fillStyle = "black";
     ctx.fillRect(
       -canvas.width / 2,
@@ -44,6 +48,18 @@ class Scene001Intro extends Scene {
       this.playerSprite.render(ctx, new Vec2(0, 0), new Vec2(300, 300));
     }
   }
+
+  /**
+   * @param {HTMLCanvasElement} canvas
+   * @param {CanvasRenderingContext2D} ctx
+   */
+  renderWorld(canvas, ctx) {}
+
+  /**
+   * @param {Vec2} pos
+   * @param {boolean} left
+   */
+  onClick(pos, left) {}
 }
 
 export default Scene001Intro;

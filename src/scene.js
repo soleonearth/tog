@@ -1,8 +1,6 @@
 /** @import Vec2 from "./vec2.js"; */
 
 class Scene {
-  onComplete = () => {};
-
   constructor() {
     if (new.target === Scene) {
       throw new Error("Cannot instantiate Scene directly (abstract class)");
@@ -18,11 +16,21 @@ class Scene {
   }
 
   /**
+   * Render stuff in screen space
    * @param {HTMLCanvasElement} canvas
    * @param {CanvasRenderingContext2D} ctx
    */
-  render(canvas, ctx) {
-    throw new Error("Scene.render() must be implemented by subclass");
+  renderScreen(canvas, ctx) {
+    throw new Error("Scene.renderScreen() must be implemented by subclass");
+  }
+
+  /**
+   * Render stuff in world space
+   * @param {HTMLCanvasElement} canvas
+   * @param {CanvasRenderingContext2D} ctx
+   */
+  renderWorld(canvas, ctx) {
+    throw new Error("Scene.renderWorld() must be implemented by subclass");
   }
 
   /**
@@ -34,7 +42,8 @@ class Scene {
   }
 
   /**
-   * Draws a "[Click]" indicator on the bottom left of the screen
+   * Draws a "[Click]" indicator on the bottom left of the screen, should be
+   * called in screen space.
    * @param {HTMLCanvasElement} canvas
    * @param {CanvasRenderingContext2D} ctx
    */

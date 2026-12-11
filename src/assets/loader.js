@@ -64,7 +64,7 @@ class Loader extends Scene {
    * @param {HTMLCanvasElement} canvas
    * @param {CanvasRenderingContext2D} ctx
    */
-  render(canvas, ctx) {
+  renderScreen(canvas, ctx) {
     ctx.fillStyle = "black";
     ctx.fillRect(
       -canvas.width / 2,
@@ -96,6 +96,18 @@ class Loader extends Scene {
       this.showClickIndicator(canvas, ctx);
     }
   }
+
+  /**
+   * @param {HTMLCanvasElement} canvas
+   * @param {CanvasRenderingContext2D} ctx
+   */
+  renderWorld(canvas, ctx) {}
+
+  /**
+   * @param {Vec2} pos
+   * @param {boolean} left
+   */
+  onClick(pos, left) {}
 }
 
 export default Loader;
