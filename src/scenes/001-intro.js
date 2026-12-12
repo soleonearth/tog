@@ -45,11 +45,20 @@ class Scene001Intro extends Scene {
   }
 
   /**
-   * @param {HTMLCanvasElement} canvas
+   * @param {HTMLCanvasElement} _canvas
    * @param {CanvasRenderingContext2D} ctx
    */
-  renderWorld(canvas, ctx) {
-    this.drawArrow(ctx, -40, -80, 40, -80, 12, "white");
+  renderWorld(_canvas, ctx) {
+    this.drawArrow(ctx, -40, -200, 40, -200, 12, "white");
+    ctx.fillStyle = "gray";
+    ctx.fillRect(-40, -180, 80, 80);
+    ctx.fillStyle = "white";
+    ctx.fillRect(-35, -175, 70, 70);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "black";
+    ctx.font = "32px Arial";
+    ctx.fillText("D", 0, -140);
     this.player.render(ctx);
   }
 
