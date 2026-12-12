@@ -9,6 +9,17 @@ class Player {
   /** @type {Vec2} */
   position = new Vec2(0, 0);
 
+  static speed = 0.2;
+
+  /** @type {"idle" | "walking" | "walking"} */
+  state = "idle";
+
+  /** @type {"left" | "right"} */
+  facing = "right";
+
+  /** @type {Set<string>} */
+  pressedKeys = new Set();
+
   static spriteSize = new Vec2(400, 400);
   static hitbox = {
     // top left
@@ -17,6 +28,7 @@ class Player {
     to: new Vec2(20, 25),
   };
   static center = Player.hitbox.from.add(Player.hitbox.to).scale(0.5);
+  static feet = new Vec2(this.center.x, this.center.y + 35);
   /** @type {{ name: string; frameCount: number }[]} */
   static states = [
     {
@@ -47,25 +59,53 @@ class Player {
       /** @type {HTMLImageElement} */ (assetStore.get("playerSprite")),
       new Vec2(100, 100),
       6,
-      200,
+      100,
     );
   }
 
   /** @param {number} dt */
   update(dt) {
     this.sprite.update(dt);
+    const velocity =
+      this.state === "idle"
+        ? 0
+        : this.facing === "left"
+          ? -Player.speed
+          : Player.speed;
+    this.position.x += velocity * dt;
   }
 
   /** @param {CanvasRenderingContext2D} ctx */
   render(ctx) {
-    // ctx.fillStyle = "red";
-    // ctx.fillRect(
-    //   Player.hitbox.from.x,
-    //   Player.hitbox.from.y,
-    //   Player.hitbox.to.x - Player.hitbox.from.x,
-    //   Player.hitbox.to.y - Player.hitbox.from.y,
-    // );
-    this.sprite.render(ctx, this.position, Player.spriteSize);
+    this.sprite.render(
+      ctx,
+      this.position,
+      Player.spriteSize,
+      this.facing === "left",
+    );
+    // this.debugRender(ctx);
+  }
+
+  /** @param {CanvasRenderingContext2D} ctx */
+  debugRender(ctx) {
+    ctx.save();
+    ctx.translate(this.position.x, this.position.y);
+    ctx.strokeStyle = "red";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(
+      Player.hitbox.from.x,
+      Player.hitbox.from.y,
+      Player.hitbox.to.x - Player.hitbox.from.x,
+      Player.hitbox.to.y - Player.hitbox.from.y,
+    );
+    ctx.beginPath();
+    ctx.arc(Player.center.x, Player.center.y, 5, 0, 2 * Math.PI);
+    ctx.fillStyle = "blue";
+    ctx.fill();
+    ctx.closePath();
+    ctx.fillStyle = "green";
+    ctx.fillRect(Player.feet.x - 20, Player.feet.y - 5, 40, 5);
+    ctx.restore();
   }
 
   /** @param {number} stateIdx */
@@ -78,6 +118,37 @@ class Player {
   playOnce(stateIdx) {
     const state = Player.states[stateIdx];
     this.sprite.playOnce(stateIdx, state.frameCount);
+  }
+
+  updateMovement() {
+    if (this.state !== "idle" && this.state !== "walking") return;
+
+    const key = [...this.pressedKeys].at(-1);
+
+    if (!key) {
+      this.state = "idle";
+      this.setState(0);
+      return;
+    }
+
+    this.state = "walking";
+    this.setState(1);
+    this.facing = key === "a" ? "left" : "right";
+  }
+
+  /** @param {string} key */
+  keyUp(key) {
+    if (!this.pressedKeys.delete(key)) return;
+    this.updateMovement();
+  }
+
+  /** @param {string} key */
+  keyDown(key) {
+    if (key !== "a" && key !== "d") return;
+    if (this.pressedKeys.has(key)) return;
+
+    this.pressedKeys.add(key);
+    this.updateMovement();
   }
 }
 
