@@ -36,20 +36,28 @@ class Player {
       frameCount: 6,
     },
     {
-      name: "walking",
+      name: "walk",
       frameCount: 7,
     },
     {
-      name: "swing",
+      name: "attack_0",
       frameCount: 6,
     },
     {
-      name: "swing2",
+      name: "attack_1",
       frameCount: 6,
     },
     {
-      name: "bow",
+      name: "attack_2",
       frameCount: 10,
+    },
+    {
+      name: "hurt",
+      frameCount: 4,
+    },
+    {
+      name: "death",
+      frameCount: 4,
     },
   ];
 
