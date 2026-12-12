@@ -38,14 +38,63 @@ class Scene001Intro extends Scene {
       canvas.width,
       canvas.height,
     );
+    ctx.fillStyle = "gray";
+    ctx.fillRect(-1000, 20, 2000, 800);
+    ctx.fillStyle = "#1e1e1e";
+    ctx.fillRect(-1000, 30, 2000, 800);
+  }
+
+  /**
+   * @param {HTMLCanvasElement} canvas
+   * @param {CanvasRenderingContext2D} ctx
+   */
+  renderWorld(canvas, ctx) {
+    this.drawArrow(ctx, -40, -80, 40, -80, 12, "white");
     this.player.render(ctx);
   }
 
   /**
-   * @param {HTMLCanvasElement} _canvas
-   * @param {CanvasRenderingContext2D} _ctx
+   * @param {CanvasRenderingContext2D} ctx
+   * @param {number} fromX
+   * @param {number} fromY
+   * @param {number} toX
+   * @param {number} toY
+   * @param {number} headLen
+   * @param {string} color
    */
-  renderWorld(_canvas, _ctx) {}
+  drawArrow(ctx, fromX, fromY, toX, toY, headLen = 12, color = "#000") {
+    const angle = Math.atan2(toY - fromY, toX - fromX);
+
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 2;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    // Shaft
+    ctx.beginPath();
+    ctx.moveTo(fromX, fromY);
+    ctx.lineTo(toX, toY);
+    ctx.stroke();
+
+    // Arrowhead (30 degrees on each side)
+    const headAngle = Math.PI / 6;
+    ctx.beginPath();
+    ctx.moveTo(toX, toY);
+    ctx.lineTo(
+      toX - headLen * Math.cos(angle - headAngle),
+      toY - headLen * Math.sin(angle - headAngle),
+    );
+    ctx.lineTo(
+      toX - headLen * Math.cos(angle + headAngle),
+      toY - headLen * Math.sin(angle + headAngle),
+    );
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
+  }
 
   /**
    * @param {Vec2} _pos
