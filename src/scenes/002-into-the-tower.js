@@ -141,11 +141,9 @@ class Scene002IntoTheTower extends Scene {
 
   /**
    * @param {Vec2} _pos
-   * @param {boolean} left
+   * @param {boolean} _left
    */
-  onClick(_pos, left) {
-    this.player.playOnce(left ? 2 : 3);
-  }
+  onClick(_pos, _left) {}
 
   /** @param {string} key */
   keyUp(key) {
