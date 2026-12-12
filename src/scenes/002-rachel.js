@@ -34,12 +34,12 @@ function scene002Rachel(assetStore) {
     [
       {
         character: "Bam",
-        text: "*chasing Rachel*\n\nHuff Huff-",
+        text: "*chasing Rachel*\nHuff Huff-",
         isLeft: true,
       },
       {
         character: "Bam",
-        text: "Where-\n\nWHERE ARE YOU GOING!",
+        text: "Where-\nWHERE ARE YOU GOING!",
         isLeft: true,
       },
       {
@@ -109,12 +109,12 @@ function scene002Rachel(assetStore) {
       },
       {
         character: "Bam",
-        text: "NO... NO!\n\nRACHEL...!",
+        text: "NO... NO!\nRACHEL...!",
         isLeft: true,
       },
       {
         character: "Bam",
-        text: "NO!\n\nDON'T GO RACHEL!",
+        text: "NO!\nDON'T GO RACHEL!",
         isLeft: true,
       },
       {
@@ -124,7 +124,7 @@ function scene002Rachel(assetStore) {
       },
       {
         character: "Bam",
-        text: "No!\n\nDon't go Rachel!",
+        text: "No!\nDon't go Rachel!",
         isLeft: true,
       },
       {

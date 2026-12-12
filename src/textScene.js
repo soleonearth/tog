@@ -168,6 +168,7 @@ function wrapText(ctx, text, maxWidth) {
     }
 
     lines.push(line);
+    lines.push("");
   }
 
   return lines;

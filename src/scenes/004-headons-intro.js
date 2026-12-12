@@ -204,7 +204,7 @@ function scene004HeadonsIntro(assetStore) {
       },
       {
         character: "Bam",
-        text: "I would take any risk ... \n\n ... Just to see her.",
+        text: "I would take any risk ...\n... Just to see her.",
         isLeft: true,
       },
       {
@@ -219,7 +219,7 @@ function scene004HeadonsIntro(assetStore) {
       },
       {
         character: "Bam",
-        text: "A test ... ? \n\n What test?",
+        text: "A test ... ?\nWhat test?",
         isLeft: true,
       },
       {
@@ -249,7 +249,7 @@ function scene004HeadonsIntro(assetStore) {
       },
       {
         character: "Headon",
-        text: "Look.\n\nThis is the test of the first floor-",
+        text: "Look.\nThis is the test of the first floor-",
         isLeft: false,
       },
     ],
