@@ -7,6 +7,7 @@ import scene001OpeningNarration from "./scenes/001-opening-narration.js";
 import scene002Rachel from "./scenes/002-rachel.js";
 import Scene003IntoTheTower from "./scenes/003-into-the-tower.js";
 import scene004HeadonsIntro from "./scenes/004-headons-intro.js";
+import Scene005HeadonsFloor from "./scenes/005-headons-floor.js";
 
 /** @import Scene from "./scene.js"; */
 
@@ -38,6 +39,7 @@ class Engine {
       () => scene002Rachel(this.assetStore),
       () => new Scene003IntoTheTower(assetStore),
       () => scene004HeadonsIntro(this.assetStore),
+      () => new Scene005HeadonsFloor(assetStore),
     ];
 
     this.currentScene = this.scenes[0]();
