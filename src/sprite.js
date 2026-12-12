@@ -73,27 +73,31 @@ class Sprite {
    * @param {CanvasRenderingContext2D} ctx
    * @param {Vec2} pos
    * @param {Vec2} size
+   * @param {boolean} [flip]
    */
-  render(ctx, pos, size) {
+  render(ctx, pos, size, flip = false) {
     const animation = this.oneShot ?? this.animation;
     const sx =
       (animation.startColumn + animation.currentFrame) * this.frameSize.x;
     const sy = animation.row * this.frameSize.y;
 
-    ctx.imageSmoothingEnabled = false;
     ctx.save();
-    ctx.translate(-size.x / 2, -size.y / 2);
+    ctx.imageSmoothingEnabled = false;
+
+    ctx.translate(pos.x, pos.y);
+    ctx.scale(flip ? -1 : 1, 1);
     ctx.drawImage(
       this.image,
       sx,
       sy,
       this.frameSize.x,
       this.frameSize.y,
-      pos.x,
-      pos.y,
+      -size.x / 2,
+      -size.y / 2,
       size.x,
       size.y,
     );
+    ctx.restore();
   }
 
   /**
