@@ -9,6 +9,8 @@ class Scene001Intro extends Scene {
   /** @type {Player} */
   player;
 
+  isFinished = false;
+
   /** @param {AssetStore} assetStore  */
   constructor(assetStore) {
     super();
@@ -22,8 +24,14 @@ class Scene001Intro extends Scene {
    */
   update(dt, camera) {
     this.player.update(dt);
+    if (this.player.position.x + Player.hitbox.from.x < -500) {
+      this.player.position.x = -Player.hitbox.from.x - 500;
+    }
+    if (this.player.position.x + Player.hitbox.to.x > 1000) {
+      this.player.position.x = 1000 - Player.hitbox.to.x;
+    }
     camera.updateTarget(this.player.position, dt);
-    return false;
+    return this.isFinished;
   }
 
   /**
@@ -49,7 +57,9 @@ class Scene001Intro extends Scene {
    * @param {CanvasRenderingContext2D} ctx
    */
   renderWorld(_canvas, ctx) {
+    // arrow
     this.drawArrow(ctx, -40, -200, 40, -200, 12, "white");
+    // button "D"
     ctx.fillStyle = "gray";
     ctx.fillRect(-40, -180, 80, 80);
     ctx.fillStyle = "white";
@@ -59,6 +69,30 @@ class Scene001Intro extends Scene {
     ctx.fillStyle = "black";
     ctx.font = "32px Arial";
     ctx.fillText("D", 0, -140);
+    // button "E"
+    if (this.player.position.x > 900) {
+      ctx.fillStyle = "gray";
+      ctx.fillRect(900 - 40, -180, 80, 80);
+      ctx.fillStyle = "white";
+      ctx.fillRect(900 - 35, -175, 70, 70);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "black";
+      ctx.font = "32px Arial";
+      ctx.fillText("E", 900, -140);
+    }
+    // left & right wall
+    ctx.fillStyle = "#1e1e1e";
+    ctx.fillRect(-10000, -10000, 10000 - 500, 100000);
+    ctx.fillRect(1000, -10000, 10000 - 500, 100000);
+    // gate
+    ctx.fillStyle = "gray";
+    ctx.fillRect(1000, -400, 300, 430);
+    ctx.fillStyle = "#1e1e1e";
+    ctx.fillRect(1010, -390, 280, 410);
+    ctx.fillStyle = "gray";
+    ctx.fillRect(1145, -390, 10, 410);
+    // player
     this.player.render(ctx);
   }
 
@@ -115,6 +149,9 @@ class Scene001Intro extends Scene {
 
   /** @param {string} key */
   keyUp(key) {
+    if (this.player.position.x > 900 && key == "e") {
+      this.isFinished = true;
+    }
     this.player.keyUp(key);
   }
 
