@@ -67,9 +67,12 @@ class Scene {
     unimplemented("keyUp");
   }
 
-  /** @param {string} _key */
+  /**
+   * @param {string} _key
+   * @returns {boolean}
+   */
   keyDown(_key) {
-    unimplemented("keyDown");
+    return unimplemented("keyDown");
   }
 }
 

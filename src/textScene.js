@@ -97,7 +97,10 @@ class TextScene extends Scene {
   /** @param {string} _key */
   keyUp(_key) {}
 
-  /** @param {string} key */
+  /**
+   * @param {string} key
+   * @returns {boolean}
+   */
   keyDown(key) {
     if (key === " " || key === "Enter") {
       if (!this.isDone()) {
@@ -105,7 +108,9 @@ class TextScene extends Scene {
       } else {
         this.isFinished = true;
       }
+      return true;
     }
+    return false;
   }
 
   /**

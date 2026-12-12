@@ -150,13 +150,17 @@ class Player {
     this.updateMovement();
   }
 
-  /** @param {string} key */
+  /**
+   * @param {string} key
+   * @returns {boolean}
+   */
   keyDown(key) {
-    if (key !== "a" && key !== "d") return;
-    if (this.pressedKeys.has(key)) return;
+    if (key !== "a" && key !== "d") return false;
+    if (this.pressedKeys.has(key)) return true;
 
     this.pressedKeys.add(key);
     this.updateMovement();
+    return true;
   }
 }
 

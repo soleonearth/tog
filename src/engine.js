@@ -86,9 +86,8 @@ class Engine {
       this.currentScene.keyUp(e.key);
     });
     document.addEventListener("keydown", (e) => {
-      e.preventDefault();
       if (this.isCurrentSceneFinished) return;
-      this.currentScene.keyDown(e.key);
+      if (this.currentScene.keyDown(e.key)) e.preventDefault();
     });
   }
 }

@@ -155,9 +155,12 @@ class Scene002IntoTheTower extends Scene {
     this.player.keyUp(key);
   }
 
-  /** @param {string} key */
+  /**
+   * @param {string} key
+   * @returns {boolean}
+   */
   keyDown(key) {
-    this.player.keyDown(key);
+    return this.player.keyDown(key);
   }
 }
 

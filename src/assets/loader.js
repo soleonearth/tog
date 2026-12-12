@@ -115,8 +115,13 @@ class Loader extends Scene {
   /** @param {string} _key */
   keyUp(_key) {}
 
-  /** @param {string} _key */
-  keyDown(_key) {}
+  /**
+   * @param {string} _key
+   * @returns {boolean}
+   */
+  keyDown(_key) {
+    return false;
+  }
 }
 
 export default Loader;
