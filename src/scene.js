@@ -9,6 +9,7 @@ class Scene {
   }
 
   /**
+   * @abstract
    * @param {number} _dt
    * @param {Camera} _camera
    * @returns {boolean}
@@ -19,6 +20,7 @@ class Scene {
 
   /**
    * Render stuff in screen space
+   * @abstract
    * @param {HTMLCanvasElement} _canvas
    * @param {CanvasRenderingContext2D} _ctx
    */
@@ -28,6 +30,7 @@ class Scene {
 
   /**
    * Render stuff in world space
+   * @abstract
    * @param {HTMLCanvasElement} _canvas
    * @param {CanvasRenderingContext2D} _ctx
    */
@@ -36,6 +39,7 @@ class Scene {
   }
 
   /**
+   * @abstract
    * @param {Vec2} _pos
    * @param {boolean} _left
    */
@@ -62,12 +66,17 @@ class Scene {
     );
   }
 
-  /** @param {string} _key */
+  /**
+   * @abstract
+   * @param {string} _key
+   */
   keyUp(_key) {
     unimplemented("keyUp");
   }
 
   /**
+   * // return `true` to capture the key, preventing default behavior.
+   * @abstract
    * @param {string} _key
    * @returns {boolean}
    */
