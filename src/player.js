@@ -141,7 +141,7 @@ class Player {
 
     this.state = "walking";
     this.setState(1);
-    this.facing = key === "a" ? "left" : "right";
+    this.facing = key === "a" || key === "ArrowLeft" ? "left" : "right";
   }
 
   /** @param {string} key */
@@ -155,7 +155,7 @@ class Player {
    * @returns {boolean}
    */
   keyDown(key) {
-    if (key !== "a" && key !== "d") return false;
+    if (!["a", "d", "ArrowLeft", "ArrowRight"].includes(key)) return false;
     if (this.pressedKeys.has(key)) return true;
 
     this.pressedKeys.add(key);
