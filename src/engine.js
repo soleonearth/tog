@@ -35,7 +35,7 @@ class Engine {
       () => loader,
       () => scene001OpeningNarration,
       () => new Scene002IntoTheTower(assetStore),
-      () => scene003HeadonsIntro,
+      () => scene003HeadonsIntro(this.assetStore),
     ];
 
     this.currentScene = this.scenes[0]();
