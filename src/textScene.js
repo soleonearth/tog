@@ -69,7 +69,7 @@ class TextScene extends Scene {
     ctx.textBaseline = "middle";
 
     const lineHeight = 40;
-    const lines = this.wrapText(ctx, this.currentText, canvas.width - 40);
+    const lines = wrapText(ctx, this.currentText, canvas.width - 40);
     const startY = -((lines.length - 1) * lineHeight) / 2;
 
     lines.forEach((line, i) => {
@@ -118,35 +118,6 @@ class TextScene extends Scene {
     return false;
   }
 
-  /**
-   * @param {CanvasRenderingContext2D} ctx
-   * @param {string} text
-   * @param {number} maxWidth
-   * @returns {string[]}
-   */
-  wrapText(ctx, text, maxWidth) {
-    const lines = [];
-
-    for (const paragraph of text.split("\n")) {
-      const words = paragraph.split(/\s+/);
-      let line = "";
-
-      for (const word of words) {
-        const next = line ? `${line} ${word}` : word;
-        if (line && ctx.measureText(next).width > maxWidth) {
-          lines.push(line);
-          line = word;
-        } else {
-          line = next;
-        }
-      }
-
-      lines.push(line);
-    }
-
-    return lines;
-  }
-
   /** @returns {boolean} */
   isDone() {
     return (
@@ -173,4 +144,34 @@ class TextScene extends Scene {
   }
 }
 
+/**
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {string} text
+ * @param {number} maxWidth
+ * @returns {string[]}
+ */
+function wrapText(ctx, text, maxWidth) {
+  const lines = [];
+
+  for (const paragraph of text.split("\n")) {
+    const words = paragraph.split(/\s+/);
+    let line = "";
+
+    for (const word of words) {
+      const next = line ? `${line} ${word}` : word;
+      if (line && ctx.measureText(next).width > maxWidth) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = next;
+      }
+    }
+
+    lines.push(line);
+  }
+
+  return lines;
+}
+
 export default TextScene;
+export { wrapText };
