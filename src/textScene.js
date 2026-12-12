@@ -9,7 +9,7 @@ class TextScene extends Scene {
   currentTextIndex = 0;
   currentCharIndex = 0;
   currentText = "";
-  charDelay = 120;
+  charDelay = 0.1;
   timer = 0;
   isTyping = true;
   isFinished = false;

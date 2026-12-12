@@ -53,7 +53,7 @@ class Engine {
     /** @param {number} t */
     const _loop = (t) => {
       const dt = t - lastTime;
-      this.loop(dt);
+      this.loop(dt / 1000);
       lastTime = t;
       requestAnimationFrame(_loop);
     };

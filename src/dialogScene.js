@@ -17,7 +17,7 @@ class NPCDialogScene extends Scene {
   currentDialogIndex = 0;
   currentCharIndex = 0;
   currentText = "";
-  charDelay = 50;
+  charDelay = 0.05;
   timer = 0;
   isTyping = true;
   isFinished = false;

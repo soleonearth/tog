@@ -4,7 +4,7 @@ class Camera {
   /** @type {Vec2} */
   position = new Vec2(0, 0);
 
-  followSpeed = 0.002;
+  followSpeed = 2;
 
   constructor() {}
 

@@ -9,7 +9,7 @@ class Player {
   /** @type {Vec2} */
   position = new Vec2(0, 0);
 
-  static speed = 0.2;
+  static speed = 200;
 
   /** @type {"idle" | "walking" | "walking"} */
   state = "idle";
@@ -67,7 +67,7 @@ class Player {
       /** @type {HTMLImageElement} */ (assetStore.get("playerSprite")),
       new Vec2(100, 100),
       6,
-      100,
+      0.1,
     );
   }
 
