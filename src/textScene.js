@@ -1,6 +1,7 @@
 import Scene from "./scene.js";
 
 /** @import Camera from "./camera.js"; */
+/** @import Vec2 from "./vec2.js"; */
 
 class TextScene extends Scene {
   /** @type {Array<string>} */
@@ -86,7 +87,11 @@ class TextScene extends Scene {
    */
   renderWorld(_canvas, _ctx) {}
 
-  onClick() {
+  /**
+   * @param {Vec2} _pos
+   * @param {boolean} _left
+   */
+  onClick(_pos, _left) {
     if (!this.isDone()) {
       this.nextText();
     } else {
