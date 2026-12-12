@@ -63,6 +63,7 @@ class Engine {
       if (this.currentSceneIdx < this.scenes.length - 1) {
         this.currentSceneIdx++;
         this.currentScene = this.scenes[this.currentSceneIdx]();
+        this.camera = new Camera();
         this.loop(dt);
         return;
       }
