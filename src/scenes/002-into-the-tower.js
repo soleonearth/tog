@@ -5,7 +5,7 @@ import Scene from "../scene.js";
 /** @import Vec2 from "../vec2.js"; */
 /** @import Camera from "../camera.js"; */
 
-class Scene002Intro extends Scene {
+class Scene002IntoTheTower extends Scene {
   /** @type {Player} */
   player;
 
@@ -161,4 +161,4 @@ class Scene002Intro extends Scene {
   }
 }
 
-export default Scene002Intro;
+export default Scene002IntoTheTower;
