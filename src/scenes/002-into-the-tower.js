@@ -149,7 +149,7 @@ class Scene002IntoTheTower extends Scene {
 
   /** @param {string} key */
   keyUp(key) {
-    if (this.player.position.x > 900 && key == "e") {
+    if (this.player.position.x > 900 && key === "e") {
       this.isFinished = true;
     }
     this.player.keyUp(key);
