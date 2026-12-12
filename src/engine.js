@@ -5,6 +5,7 @@ import ImageAsset from "./assets/image.js";
 import Scene002IntoTheTower from "./scenes/002-into-the-tower.js";
 import AssetStore from "./assets/store.js";
 import scene001OpeningNarration from "./scenes/001-opening-narration.js";
+import scene003HeadonsIntro from "./scenes/003-headons-intro.js";
 
 /** @import Scene from "./scene.js"; */
 
@@ -34,6 +35,7 @@ class Engine {
       () => loader,
       () => scene001OpeningNarration,
       () => new Scene002IntoTheTower(assetStore),
+      () => scene003HeadonsIntro,
     ];
 
     this.currentScene = this.scenes[0]();
