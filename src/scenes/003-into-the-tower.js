@@ -47,9 +47,9 @@ class Scene003IntoTheTower extends Scene {
       canvas.height,
     );
     ctx.fillStyle = "gray";
-    ctx.fillRect(-1000, 20, 2000, 800);
+    ctx.fillRect(-canvas.width / 2, 20, canvas.width, 10000);
     ctx.fillStyle = "#1e1e1e";
-    ctx.fillRect(-1000, 30, 2000, 800);
+    ctx.fillRect(-canvas.width / 2, 30, canvas.width, 10000);
   }
 
   /**
