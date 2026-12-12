@@ -2,10 +2,11 @@ import Camera from "./camera.js";
 import Renderer from "./renderer.js";
 import Vec2 from "./vec2.js";
 import ImageAsset from "./assets/image.js";
-import Scene002IntoTheTower from "./scenes/002-into-the-tower.js";
 import AssetStore from "./assets/store.js";
 import scene001OpeningNarration from "./scenes/001-opening-narration.js";
-import scene003HeadonsIntro from "./scenes/003-headons-intro.js";
+import scene002Rachel from "./scenes/002-rachel.js";
+import Scene003IntoTheTower from "./scenes/003-into-the-tower.js";
+import scene004HeadonsIntro from "./scenes/004-headons-intro.js";
 
 /** @import Scene from "./scene.js"; */
 
@@ -34,8 +35,9 @@ class Engine {
     this.scenes = [
       () => loader,
       () => scene001OpeningNarration,
-      () => new Scene002IntoTheTower(assetStore),
-      () => scene003HeadonsIntro(this.assetStore),
+      () => scene002Rachel(this.assetStore),
+      () => new Scene003IntoTheTower(assetStore),
+      () => scene004HeadonsIntro(this.assetStore),
     ];
 
     this.currentScene = this.scenes[0]();

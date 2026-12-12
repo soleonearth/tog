@@ -7,7 +7,7 @@ import Vec2 from "../vec2.js";
  * @param {AssetStore} assetStore
  * @returns {DialogScene}
  */
-function scene003HeadonsIntro(assetStore) {
+function scene004HeadonsIntro(assetStore) {
   return new DialogScene(
     [
       {
@@ -256,4 +256,4 @@ function scene003HeadonsIntro(assetStore) {
   );
 }
 
-export default scene003HeadonsIntro;
+export default scene004HeadonsIntro;
