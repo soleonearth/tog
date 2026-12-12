@@ -2,6 +2,7 @@ import Scene from "../scene.js";
 
 /** @import Asset from "./asset.js"; */
 /** @import Vec2 from "../vec2.js"; */
+/** @import Camera from "../camera.js"; */
 
 /** @template {Record<string, Asset<unknown>>} T */
 class Loader extends Scene {
@@ -39,9 +40,10 @@ class Loader extends Scene {
 
   /**
    * @param {number} dt
+   * @param {Camera} _camera
    * @returns {boolean}
    */
-  update(dt) {
+  update(dt, _camera) {
     const values = Object.values(this.progress);
     if (values.length === 0) return this.isDone;
 

@@ -1,5 +1,7 @@
 import Scene from "./scene.js";
 
+/** @import Camera from "./camera.js"; */
+
 class TextScene extends Scene {
   /** @type {Array<string>} */
   texts;
@@ -19,9 +21,10 @@ class TextScene extends Scene {
 
   /**
    * @param {number} dt
+   * @param {Camera} _camera
    * @returns {boolean}
    */
-  update(dt) {
+  update(dt, _camera) {
     if (!this.isTyping) return this.isDone();
 
     const text = this.texts[this.currentTextIndex];

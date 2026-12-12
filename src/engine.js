@@ -69,7 +69,7 @@ class Engine {
   /** @param {number} dt */
   loop(dt) {
     if (!this.isCurrentSceneFinished) {
-      if (this.currentScene.update(dt)) {
+      if (this.currentScene.update(dt, this.camera)) {
         this.isCurrentSceneFinished = true;
       }
     }

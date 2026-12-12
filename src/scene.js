@@ -1,4 +1,5 @@
 /** @import Vec2 from "./vec2.js"; */
+/** @import Camera from "./camera.js"; */
 
 class Scene {
   constructor() {
@@ -9,9 +10,10 @@ class Scene {
 
   /**
    * @param {number} _dt
+   * @param {Camera} _camera
    * @returns {boolean}
    */
-  update(_dt) {
+  update(_dt, _camera) {
     return unimplemented("update");
   }
 

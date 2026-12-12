@@ -3,6 +3,7 @@ import Scene from "../scene.js";
 
 /** @import AssetStore from "../assets/store.js"; */
 /** @import Vec2 from "../vec2.js"; */
+/** @import Camera from "../camera.js"; */
 
 class Scene001Intro extends Scene {
   /** @type {Player} */
@@ -16,10 +17,12 @@ class Scene001Intro extends Scene {
 
   /**
    * @param {number} dt
+   * @param {Camera} camera
    * @returns {boolean}
    */
-  update(dt) {
+  update(dt, camera) {
     this.player.update(dt);
+    camera.updateTarget(this.player.position, dt);
     return false;
   }
 
