@@ -93,6 +93,16 @@ class Engine {
       if (this.isCurrentSceneFinished) return;
       this.currentScene.onClick(new Vec2(e.clientX, e.clientY), false);
     });
+    document.addEventListener("keyup", (e) => {
+      e.preventDefault();
+      if (this.isCurrentSceneFinished) return;
+      this.currentScene.keyUp(e.key);
+    });
+    document.addEventListener("keydown", (e) => {
+      e.preventDefault();
+      if (this.isCurrentSceneFinished) return;
+      this.currentScene.keyDown(e.key);
+    });
   }
 }
 

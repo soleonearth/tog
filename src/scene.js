@@ -61,6 +61,16 @@ class Scene {
       canvas.height / 2 - padding,
     );
   }
+
+  /** @param {string} _key */
+  keyUp(_key) {
+    unimplemented("keyUp");
+  }
+
+  /** @param {string} _key */
+  keyDown(_key) {
+    unimplemented("keyDown");
+  }
 }
 
 /**

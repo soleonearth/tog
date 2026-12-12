@@ -111,6 +111,12 @@ class Loader extends Scene {
    * @param {boolean} _left
    */
   onClick(_pos, _left) {}
+
+  /** @param {string} _key */
+  keyUp(_key) {}
+
+  /** @param {string} _key */
+  keyDown(_key) {}
 }
 
 export default Loader;

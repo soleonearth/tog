@@ -108,6 +108,16 @@ class TextScene extends Scene {
     this.timer = 0;
     this.isTyping = true;
   }
+
+  /** @param {string} _key */
+  keyUp(_key) {}
+
+  /** @param {string} _key */
+  keyDown(_key) {
+    if (!this.isDone()) {
+      this.nextText();
+    }
+  }
 }
 
 export default TextScene;

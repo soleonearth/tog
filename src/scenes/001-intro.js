@@ -54,6 +54,16 @@ class Scene001Intro extends Scene {
   onClick(_pos, left) {
     this.player.playOnce(left ? 2 : 3);
   }
+
+  /** @param {string} key */
+  keyUp(key) {
+    this.player.keyUp(key);
+  }
+
+  /** @param {string} key */
+  keyDown(key) {
+    this.player.keyDown(key);
+  }
 }
 
 export default Scene001Intro;
