@@ -11,6 +11,7 @@ class TextScene extends Scene {
   charDelay = 120;
   timer = 0;
   isTyping = true;
+  isFinished = false;
 
   /** @param {Array<string>} texts */
   constructor(texts) {
@@ -25,7 +26,7 @@ class TextScene extends Scene {
    * @returns {boolean}
    */
   update(dt, _camera) {
-    if (!this.isTyping) return this.isDone();
+    if (!this.isTyping) return this.isFinished;
 
     const text = this.texts[this.currentTextIndex];
 
@@ -46,7 +47,7 @@ class TextScene extends Scene {
       }
     }
 
-    return this.isDone();
+    return this.isFinished;
   }
 
   /**
@@ -66,7 +67,14 @@ class TextScene extends Scene {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
-    ctx.fillText(this.currentText, 0, 0);
+    const lineHeight = 40;
+    const lines = this.wrapText(ctx, this.currentText, canvas.width - 40);
+    const startY = -((lines.length - 1) * lineHeight) / 2;
+
+    lines.forEach((line, i) => {
+      ctx.fillText(line, 0, startY + i * lineHeight);
+    });
+
     if (!this.isTyping) {
       this.showClickIndicator(canvas, ctx);
     }
@@ -81,7 +89,52 @@ class TextScene extends Scene {
   onClick() {
     if (!this.isDone()) {
       this.nextText();
+    } else {
+      this.isFinished = true;
     }
+  }
+
+  /** @param {string} _key */
+  keyUp(_key) {}
+
+  /** @param {string} key */
+  keyDown(key) {
+    if (key === " " || key === "Enter") {
+      if (!this.isDone()) {
+        this.nextText();
+      } else {
+        this.isFinished = true;
+      }
+    }
+  }
+
+  /**
+   * @param {CanvasRenderingContext2D} ctx
+   * @param {string} text
+   * @param {number} maxWidth
+   * @returns {string[]}
+   */
+  wrapText(ctx, text, maxWidth) {
+    const lines = [];
+
+    for (const paragraph of text.split("\n")) {
+      const words = paragraph.split(/\s+/);
+      let line = "";
+
+      for (const word of words) {
+        const next = line ? `${line} ${word}` : word;
+        if (line && ctx.measureText(next).width > maxWidth) {
+          lines.push(line);
+          line = word;
+        } else {
+          line = next;
+        }
+      }
+
+      lines.push(line);
+    }
+
+    return lines;
   }
 
   /** @returns {boolean} */
@@ -107,16 +160,6 @@ class TextScene extends Scene {
     this.currentText = "";
     this.timer = 0;
     this.isTyping = true;
-  }
-
-  /** @param {string} _key */
-  keyUp(_key) {}
-
-  /** @param {string} _key */
-  keyDown(_key) {
-    if (!this.isDone()) {
-      this.nextText();
-    }
   }
 }
 

@@ -57,9 +57,12 @@ class Engine {
 
   /** @param {number} dt */
   loop(dt) {
-    if (!this.isCurrentSceneFinished) {
-      if (this.currentScene.update(dt, this.camera)) {
-        this.isCurrentSceneFinished = true;
+    if (this.currentScene.update(dt, this.camera)) {
+      if (this.currentSceneIdx < this.scenes.length - 1) {
+        this.currentSceneIdx++;
+        this.currentScene = this.scenes[this.currentSceneIdx]();
+        this.loop(dt);
+        return;
       }
     }
     this.renderer.render(this.currentScene, this.camera);
@@ -68,15 +71,6 @@ class Engine {
   attachEventListeners() {
     this.renderer.canvas.addEventListener("click", (e) => {
       e.preventDefault();
-      if (this.isCurrentSceneFinished) {
-        if (this.currentSceneIdx < this.scenes.length - 1) {
-          this.currentSceneIdx++;
-          this.isCurrentSceneFinished = false;
-          this.camera = new Camera();
-          this.currentScene = this.scenes[this.currentSceneIdx]();
-        }
-        return;
-      }
       this.currentScene.onClick(new Vec2(e.clientX, e.clientY), true);
     });
     this.renderer.canvas.addEventListener("contextmenu", (e) => {
