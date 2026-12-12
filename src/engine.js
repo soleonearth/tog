@@ -78,6 +78,7 @@ class Engine {
 
   attachEventListeners() {
     this.renderer.canvas.addEventListener("click", (e) => {
+      e.preventDefault();
       if (this.isCurrentSceneFinished) {
         if (this.currentSceneIdx < this.scenes.length - 1) {
           this.currentSceneIdx++;
