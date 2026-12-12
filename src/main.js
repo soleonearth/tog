@@ -1,7 +1,8 @@
 import Engine from "./engine.js";
 
-/** @type {HTMLCanvasElement} */
-const canvas = document.getElementById("tog-canvas");
+const canvas = /** @type {HTMLCanvasElement} */ (
+  document.getElementById("tog-canvas")
+);
 
 const engine = new Engine(canvas);
 engine.start();
