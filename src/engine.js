@@ -39,8 +39,8 @@ class Engine {
     this.assetStore = assetStore;
     this.scenes = [
       () => loader,
-      // () => scene001OpeningNarration,
-      // () => scene002Rachel(this.assetStore),
+      () => scene001OpeningNarration,
+      () => scene002Rachel(this.assetStore),
       () => new Scene003IntoTheTower(assetStore),
       () => scene004HeadonsIntro(this.assetStore),
       () => new Scene005HeadonsFloor(assetStore),
