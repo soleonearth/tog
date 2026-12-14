@@ -116,7 +116,7 @@ class KeyframedAnimation {
       }
 
       if (time < b.time) {
-        const t = (time - a.time) / (b.time / a.time);
+        const t = (time - a.time) / (b.time - a.time);
 
         return this.#interpolate(a.value, b.value, t);
       }
@@ -151,6 +151,16 @@ class KeyframedAnimation {
     this.reset();
     this.resume();
   }
+}
+
+/**
+ * @param {number} a
+ * @param {number} b
+ * @param {number} t
+ * @returns {number}
+ */
+export function lerp(a, b, t) {
+  return a + (b - a) * t;
 }
 
 export default KeyframedAnimation;

@@ -1,3 +1,4 @@
+import KeyframedAnimation, { lerp } from "../animation.js";
 import Player from "../player.js";
 import Scene from "../scene.js";
 
@@ -8,6 +9,18 @@ import Scene from "../scene.js";
 class Scene003IntoTheTower extends Scene {
   /** @type {Player} */
   player;
+
+  animations = {
+    eKeyHintOpacity: new KeyframedAnimation(
+      [
+        {
+          time: 0,
+          value: 0,
+        },
+      ],
+      lerp,
+    ),
+  };
 
   isFinished = false;
 
@@ -23,6 +36,7 @@ class Scene003IntoTheTower extends Scene {
    * @returns {boolean}
    */
   update(dt, camera) {
+    const prevPosition = this.player.position.x;
     this.player.update(dt);
     if (this.player.position.x + Player.hitbox.from.x < -500) {
       this.player.position.x = -Player.hitbox.from.x - 500;
@@ -31,6 +45,39 @@ class Scene003IntoTheTower extends Scene {
       this.player.position.x = 1000 - Player.hitbox.to.x;
     }
     camera.updateTarget(this.player.position, dt);
+    if (this.player.position.x > 850 && prevPosition <= 850) {
+      this.animations.eKeyHintOpacity = new KeyframedAnimation(
+        [
+          {
+            time: 0,
+            value: this.animations.eKeyHintOpacity.getValue(),
+          },
+          {
+            time: 0.3,
+            value: 1,
+          },
+        ],
+        lerp,
+      );
+    }
+
+    if (this.player.position.x <= 850 && prevPosition > 850) {
+      this.animations.eKeyHintOpacity = new KeyframedAnimation(
+        [
+          {
+            time: 0,
+            value: this.animations.eKeyHintOpacity.getValue(),
+          },
+          {
+            time: 0.3,
+            value: 0,
+          },
+        ],
+        lerp,
+      );
+    }
+
+    Object.values(this.animations).forEach((animation) => animation.update(dt));
     return this.isFinished;
   }
 
@@ -70,17 +117,17 @@ class Scene003IntoTheTower extends Scene {
     ctx.font = "56px m5x7";
     ctx.fillText("D", 0, -145);
     // button "E"
-    if (this.player.position.x > 900) {
-      ctx.fillStyle = "gray";
-      ctx.fillRect(900 - 40, -180, 80, 80);
-      ctx.fillStyle = "white";
-      ctx.fillRect(900 - 35, -175, 70, 70);
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillStyle = "black";
-      ctx.font = "56px m5x7";
-      ctx.fillText("E", 900, -145);
-    }
+    ctx.globalAlpha = this.animations.eKeyHintOpacity.getValue();
+    ctx.fillStyle = "gray";
+    ctx.fillRect(900 - 40, -180, 80, 80);
+    ctx.fillStyle = "white";
+    ctx.fillRect(900 - 35, -175, 70, 70);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "black";
+    ctx.font = "56px m5x7";
+    ctx.fillText("E", 900, -145);
+    ctx.globalAlpha = 1;
     // left & right wall
     ctx.fillStyle = "#1e1e1e";
     ctx.fillRect(-10000, -10000, 10000 - 500, 100000);
@@ -147,7 +194,7 @@ class Scene003IntoTheTower extends Scene {
 
   /** @param {string} key */
   keyUp(key) {
-    if (this.player.position.x > 900 && key === "e") {
+    if (this.player.position.x > 850 && key === "e") {
       this.isFinished = true;
     }
     this.player.keyUp(key);
