@@ -64,7 +64,7 @@ class TextScene extends Scene {
       canvas.height,
     );
     ctx.fillStyle = "white";
-    ctx.font = "32px Arial";
+    ctx.font = "56px m5x7";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 

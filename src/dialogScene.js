@@ -106,11 +106,11 @@ class NPCDialogScene extends Scene {
     ctx.fillRect(-canvas.width / 2, -5, canvas.width, 10);
 
     ctx.fillStyle = "white";
-    ctx.font = "40px Arial";
+    ctx.font = "56px m5x7";
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
     ctx.fillText(dialog.character + ":", 40 - canvas.width / 2, 40);
-    ctx.font = "28px Arial";
+    ctx.font = "40px m5x7";
 
     const startY = 120;
     const lineHeight = 32;

@@ -55,7 +55,7 @@ class Scene {
    */
   showClickIndicator(canvas, ctx) {
     ctx.fillStyle = "white";
-    ctx.font = "24px Arial";
+    ctx.font = "32px m5x7";
     ctx.textAlign = "right";
     ctx.textBaseline = "bottom";
     const padding = 40;

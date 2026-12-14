@@ -8,6 +8,7 @@ import scene002Rachel from "./scenes/002-rachel.js";
 import Scene003IntoTheTower from "./scenes/003-into-the-tower.js";
 import scene004HeadonsIntro from "./scenes/004-headons-intro.js";
 import Scene005HeadonsFloor from "./scenes/005-headons-floor.js";
+import FontAsset from "./assets/font.js";
 
 /** @import Scene from "./scene.js"; */
 
@@ -31,12 +32,15 @@ class Engine {
     this.camera = new Camera();
     const assetStore = new AssetStore();
     assetStore.add("playerSprite", new ImageAsset("assets/sprites/player.png"));
-    const loader = assetStore.loadInBackground();
+    assetStore.add("font", new FontAsset("assets/fonts/m5x7.ttf"));
+    const loader = assetStore.loadInBackground((assets) => {
+      document.fonts.add(/** @type {FontFace} */ (assets.font));
+    });
     this.assetStore = assetStore;
     this.scenes = [
       () => loader,
-      () => scene001OpeningNarration,
-      () => scene002Rachel(this.assetStore),
+      // () => scene001OpeningNarration,
+      // () => scene002Rachel(this.assetStore),
       () => new Scene003IntoTheTower(assetStore),
       () => scene004HeadonsIntro(this.assetStore),
       () => new Scene005HeadonsFloor(assetStore),

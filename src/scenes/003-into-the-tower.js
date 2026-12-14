@@ -67,8 +67,8 @@ class Scene003IntoTheTower extends Scene {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = "black";
-    ctx.font = "32px Arial";
-    ctx.fillText("D", 0, -140);
+    ctx.font = "56px m5x7";
+    ctx.fillText("D", 0, -145);
     // button "E"
     if (this.player.position.x > 900) {
       ctx.fillStyle = "gray";
@@ -78,8 +78,8 @@ class Scene003IntoTheTower extends Scene {
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillStyle = "black";
-      ctx.font = "32px Arial";
-      ctx.fillText("E", 900, -140);
+      ctx.font = "56px m5x7";
+      ctx.fillText("E", 900, -145);
     }
     // left & right wall
     ctx.fillStyle = "#1e1e1e";
