@@ -1,6 +1,6 @@
 # Tower of God
 
-![Screenshot](./screenshot.png)
+![Gameplay](./gameplay.gif)
 
 A 2D platformer game based on the series Tower of God.
 
