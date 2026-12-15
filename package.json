@@ -21,6 +21,7 @@
     "lint:fix": "eslint src --fix",
     "typecheck": "tsc --noEmit",
     "check": "npm run lint && npm run typecheck",
+    "test": "node --test",
     "build": "node scripts/build.mjs",
     "preview": "vite preview",
     "dev": "vite --host"

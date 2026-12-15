@@ -1,24 +1,16 @@
 import Scene from "./scene.js";
+import TextPlayback from "./textPlayback.js";
+import { drawTextPage } from "./textLayout.js";
 
 /** @import Camera from "./camera.js"; */
 /** @import Vec2 from "./vec2.js"; */
+/** @import { TextPage } from "./textPlayback.js"; */
 
 class TextScene extends Scene {
-  /** @type {Array<string>} */
-  texts;
-  currentTextIndex = 0;
-  currentCharIndex = 0;
-  currentText = "";
-  charDelay = 0.1;
-  timer = 0;
-  isTyping = true;
-  isFinished = false;
-
-  /** @param {Array<string>} texts */
+  /** @param {TextPage[]} texts */
   constructor(texts) {
     super();
-
-    this.texts = texts;
+    this.playback = new TextPlayback(texts, 0.1);
   }
 
   /**
@@ -27,28 +19,7 @@ class TextScene extends Scene {
    * @returns {boolean}
    */
   update(dt, _camera) {
-    if (!this.isTyping) return this.isFinished;
-
-    const text = this.texts[this.currentTextIndex];
-
-    this.timer += dt;
-
-    while (this.timer >= this.charDelay) {
-      this.timer -= this.charDelay;
-
-      if (this.currentCharIndex < text.length) {
-        this.currentCharIndex++;
-        this.currentText = text.substring(0, this.currentCharIndex);
-      }
-
-      if (this.currentCharIndex >= text.length) {
-        this.isTyping = false;
-        this.timer = 0;
-        break;
-      }
-    }
-
-    return this.isFinished;
+    return this.playback.update(dt);
   }
 
   /**
@@ -65,18 +36,17 @@ class TextScene extends Scene {
     );
     ctx.fillStyle = "white";
     ctx.font = "56px m5x7";
-    ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
-    const lineHeight = 40;
-    const lines = wrapText(ctx, this.currentText, canvas.width - 40);
-    const startY = -((lines.length - 1) * lineHeight) / 2;
-
-    lines.forEach((line, i) => {
-      ctx.fillText(line, 0, startY + i * lineHeight);
+    drawTextPage(ctx, this.playback, {
+      x: 0,
+      y: 0,
+      width: canvas.width - 40,
+      lineHeight: 40,
+      center: true,
     });
 
-    if (!this.isTyping) {
+    if (this.playback.ready && !this.playback.finished) {
       this.showClickIndicator(canvas, ctx);
     }
   }
@@ -92,11 +62,7 @@ class TextScene extends Scene {
    * @param {boolean} _left
    */
   onClick(_pos, _left) {
-    if (!this.isDone()) {
-      this.nextText();
-    } else {
-      this.isFinished = true;
-    }
+    this.playback.advance();
   }
 
   /** @param {string} _key */
@@ -107,72 +73,11 @@ class TextScene extends Scene {
    * @returns {boolean}
    */
   keyDown(key) {
-    if (key === " " || key === "Enter") {
-      if (!this.isDone()) {
-        this.nextText();
-      } else {
-        this.isFinished = true;
-      }
-      return true;
-    }
-    return false;
+    if (key !== " " && key !== "Enter") return false;
+    this.playback.advance();
+    return true;
   }
-
-  /** @returns {boolean} */
-  isDone() {
-    return (
-      this.texts.length === 0 ||
-      (this.currentTextIndex === this.texts.length - 1 && !this.isTyping)
-    );
-  }
-
-  nextText() {
-    if (this.isTyping) {
-      this.currentText = this.texts[this.currentTextIndex];
-      this.currentCharIndex = this.currentText.length;
-      this.isTyping = false;
-      return;
-    }
-
-    if (this.currentTextIndex >= this.texts.length - 1) return;
-
-    this.currentTextIndex++;
-    this.currentCharIndex = 0;
-    this.currentText = "";
-    this.timer = 0;
-    this.isTyping = true;
-  }
-}
-
-/**
- * @param {CanvasRenderingContext2D} ctx
- * @param {string} text
- * @param {number} maxWidth
- * @returns {string[]}
- */
-function wrapText(ctx, text, maxWidth) {
-  const lines = [];
-
-  for (const paragraph of text.split("\n")) {
-    const words = paragraph.split(/\s+/);
-    let line = "";
-
-    for (const word of words) {
-      const next = line ? `${line} ${word}` : word;
-      if (line && ctx.measureText(next).width > maxWidth) {
-        lines.push(line);
-        line = word;
-      } else {
-        line = next;
-      }
-    }
-
-    lines.push(line);
-    lines.push("");
-  }
-
-  return lines;
 }
 
 export default TextScene;
-export { wrapText };
+export { wrapText } from "./textLayout.js";

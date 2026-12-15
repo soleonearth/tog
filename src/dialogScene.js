@@ -1,26 +1,20 @@
 import Scene from "./scene.js";
-import { wrapText } from "./textScene.js";
+import TextPlayback from "./textPlayback.js";
+import { drawTextPage } from "./textLayout.js";
 
 /** @import Vec2 from "./vec2.js"; */
 /** @import Camera from "./camera.js"; */
+/** @import { TextPage } from "./textPlayback.js"; */
 
 /** @typedef {{ image: HTMLImageElement, start: Vec2, size: Vec2 }} Sprite */
 /** @typedef {{ name: string; sprite: Sprite }} Character */
-/** @typedef {{ character: string; text: string; isLeft: boolean }} Dialog */
+/** @typedef {{ character: string; text: TextPage; isLeft: boolean }} Dialog */
 
 class NPCDialogScene extends Scene {
   /** @type {Record<string, Sprite>} */
   characterSprites;
   /** @type {Dialog[]} */
   dialogs;
-
-  currentDialogIndex = 0;
-  currentCharIndex = 0;
-  currentText = "";
-  charDelay = 0.05;
-  timer = 0;
-  isTyping = true;
-  isFinished = false;
 
   /**
    * @param {Character[]} characters
@@ -33,6 +27,7 @@ class NPCDialogScene extends Scene {
       this.characterSprites[npc.name] = npc.sprite;
     }
     this.dialogs = dialogs;
+    this.playback = new TextPlayback(dialogs.map((dialog) => dialog.text), 0.05);
   }
 
   /**
@@ -41,28 +36,7 @@ class NPCDialogScene extends Scene {
    * @returns {boolean}
    */
   update(dt, _camera) {
-    if (!this.isTyping) return this.isFinished;
-
-    const dialog = this.dialogs[this.currentDialogIndex];
-
-    this.timer += dt;
-
-    while (this.timer >= this.charDelay) {
-      this.timer -= this.charDelay;
-
-      if (this.currentCharIndex < dialog.text.length) {
-        this.currentCharIndex++;
-        this.currentText = dialog.text.substring(0, this.currentCharIndex);
-      }
-
-      if (this.currentCharIndex >= dialog.text.length) {
-        this.isTyping = false;
-        this.timer = 0;
-        break;
-      }
-    }
-
-    return this.isFinished;
+    return this.playback.update(dt);
   }
 
   /**
@@ -77,10 +51,11 @@ class NPCDialogScene extends Scene {
       canvas.width,
       canvas.height,
     );
+    if (this.playback.finished) return;
 
     ctx.save();
     const characterWidth = 200;
-    const dialog = this.dialogs[this.currentDialogIndex];
+    const dialog = this.dialogs[this.playback.index];
     const char = this.characterSprites[dialog.character];
     const characterHeight = char.size.y * (characterWidth / char.size.x);
     ctx.imageSmoothingEnabled = false;
@@ -112,17 +87,15 @@ class NPCDialogScene extends Scene {
     ctx.fillText(dialog.character + ":", 40 - canvas.width / 2, 40);
     ctx.font = "40px m5x7";
 
-    const startY = 120;
-    const lineHeight = 32;
-
     ctx.fillStyle = "#bababa";
-    const lines = wrapText(ctx, this.currentText, canvas.width - 120);
-
-    lines.forEach((line, i) => {
-      ctx.fillText(line, 60 - canvas.width / 2, startY + i * lineHeight);
+    drawTextPage(ctx, this.playback, {
+      x: 60 - canvas.width / 2,
+      y: 120,
+      width: canvas.width - 120,
+      lineHeight: 32,
     });
 
-    if (!this.isTyping) {
+    if (this.playback.ready) {
       this.showClickIndicator(canvas, ctx);
     }
   }
@@ -138,11 +111,7 @@ class NPCDialogScene extends Scene {
    * @param {boolean} _left
    */
   onClick(_pos, _left) {
-    if (!this.isDone()) {
-      this.nextDialog();
-    } else {
-      this.isFinished = true;
-    }
+    this.playback.advance();
   }
 
   /** @param {string} _key */
@@ -153,40 +122,9 @@ class NPCDialogScene extends Scene {
    * @returns {boolean}
    */
   keyDown(key) {
-    if (key === " " || key === "Enter") {
-      if (!this.isDone()) {
-        this.nextDialog();
-      } else {
-        this.isFinished = true;
-      }
-      return true;
-    }
-    return false;
-  }
-
-  /** @returns {boolean} */
-  isDone() {
-    return (
-      this.dialogs.length === 0 ||
-      (this.currentDialogIndex === this.dialogs.length - 1 && !this.isTyping)
-    );
-  }
-
-  nextDialog() {
-    if (this.isTyping) {
-      this.currentText = this.dialogs[this.currentDialogIndex].text;
-      this.currentCharIndex = this.currentText.length;
-      this.isTyping = false;
-      return;
-    }
-
-    if (this.currentDialogIndex >= this.dialogs.length - 1) return;
-
-    this.currentDialogIndex++;
-    this.currentCharIndex = 0;
-    this.currentText = "";
-    this.timer = 0;
-    this.isTyping = true;
+    if (key !== " " && key !== "Enter") return false;
+    this.playback.advance();
+    return true;
   }
 }
 
