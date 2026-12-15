@@ -41,11 +41,11 @@ class Loader extends Scene {
   /**
    * @param {number} dt
    * @param {Camera} _camera
-   * @returns {boolean}
+   * @returns {"ready" | null}
    */
   update(dt, _camera) {
     const values = Object.values(this.progress);
-    if (values.length === 0) return this.isDone;
+    if (values.length === 0) return this.isDone ? "ready" : null;
 
     const { total, loaded } = values.reduce(
       (prev, curr) => ({
@@ -54,13 +54,11 @@ class Loader extends Scene {
       }),
       { loaded: 0, total: 0 },
     );
-    const newPercentage = loaded / total;
-    const diff = newPercentage - this.progressPercentage;
-    const speed = Math.min(diff / dt, this.maxSpeed);
+    const progress = total > 0 ? Math.min(1, loaded / total) : this.progressPercentage;
+    const target = this.isDone ? 1 : progress;
+    this.progressPercentage = Math.min(target, this.progressPercentage + this.maxSpeed * dt);
 
-    this.progressPercentage = Math.min(1, this.progressPercentage + speed * dt);
-
-    return this.progressPercentage > 0.99 && this.isDone;
+    return this.progressPercentage > 0.99 && this.isDone ? "ready" : null;
   }
 
   /**

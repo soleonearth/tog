@@ -12,7 +12,7 @@ const { default: TextPlayback } = await server.ssrLoadModule("/src/textPlayback.
 const { drawTextPage } = await server.ssrLoadModule("/src/textLayout.js");
 const { default: TextScene } = await server.ssrLoadModule("/src/textScene.js");
 const { default: DialogScene } = await server.ssrLoadModule("/src/dialogScene.js");
-const { default: opening } = await server.ssrLoadModule("/src/scenes/001-opening-narration.js");
+const { default: createOpening } = await server.ssrLoadModule("/src/scenes/001-opening-narration.js");
 const { default: createRachelScene } = await server.ssrLoadModule("/src/scenes/002-rachel.js");
 
 function sample(playback, index = 0) {
@@ -137,18 +137,19 @@ test("both scene views reveal before advancing via their normal input methods", 
     const ctx = recordingContext();
     assert.equal(scene.keyDown("d"), false);
     assert.equal(scene.keyDown("Enter"), true);
-    assert.equal(scene.update(0.1, null), false);
+    assert.equal(scene.update(0.1, null), null);
     scene.renderScreen({ width: 800, height: 600 }, ctx);
     assert.ok(ctx.draws.some(({ text }) => text === "word"));
     assert.ok(ctx.draws.some(({ text }) => text === "[Click]"));
     scene.onClick(null, true);
-    assert.equal(scene.update(0.1, null), true);
+    assert.equal(scene.update(0.1, null), "finished");
   }
 });
 
 test("the opening and Rachel's dialogue use the original plain typewriter", () => {
   const canvas = { width: 800, height: 600 };
   const ctx = recordingContext();
+  const opening = createOpening();
 
   opening.update(0.5, null);
   opening.renderScreen(canvas, ctx);
@@ -164,8 +165,8 @@ test("the opening and Rachel's dialogue use the original plain typewriter", () =
 });
 
 test("blank scenes, instant pages, and invalid authoring data are handled explicitly", () => {
-  assert.equal(new TextScene([]).update(0.1, null), true);
-  assert.equal(new DialogScene([], []).update(0.1, null), true);
+  assert.equal(new TextScene([]).update(0.1, null), "finished");
+  assert.equal(new DialogScene([], []).update(0.1, null), "finished");
 
   const playback = new TextPlayback([{
     instant: true,

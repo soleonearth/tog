@@ -1,0 +1,45 @@
+import AssetStore from "./assets/store.js";
+import FontAsset from "./assets/font.js";
+import ImageAsset from "./assets/image.js";
+import scene001OpeningNarration from "./scenes/001-opening-narration.js";
+import scene002Rachel from "./scenes/002-rachel.js";
+import Scene003IntoTheTower from "./scenes/003-into-the-tower.js";
+import scene004HeadonsIntro from "./scenes/004-headons-intro.js";
+import Scene005HeadonsFloor from "./scenes/005-headons-floor.js";
+
+/** @returns {import("./sceneManager.js").SceneRegistry} */
+function createScenes() {
+  const assets = new AssetStore();
+  assets.add("playerSprite", new ImageAsset("assets/sprites/player.png"));
+  assets.add("font", new FontAsset("assets/fonts/m5x7.ttf"));
+
+  return {
+    loading: {
+      create: () => assets.loadInBackground((loaded) => {
+        document.fonts.add(/** @type {FontFace} */ (loaded.font));
+      }),
+      exits: { ready: { to: "opening" } },
+    },
+    opening: {
+      create: scene001OpeningNarration,
+      exits: { finished: { to: "rachel" } },
+    },
+    rachel: {
+      create: () => scene002Rachel(assets),
+      exits: { finished: { to: "into-the-tower" } },
+    },
+    "into-the-tower": {
+      create: () => new Scene003IntoTheTower(assets),
+      exits: { "enter-gate": { to: "headons-intro" } },
+    },
+    "headons-intro": {
+      create: () => scene004HeadonsIntro(assets),
+      exits: { finished: { to: "headons-floor" } },
+    },
+    "headons-floor": {
+      create: () => new Scene005HeadonsFloor(assets),
+    },
+  };
+}
+
+export default createScenes;

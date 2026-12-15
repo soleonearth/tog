@@ -21,8 +21,9 @@ class Renderer {
   /**
    * @param {Scene} scene
    * @param {Camera} camera
+   * @param {number} fadeOpacity
    */
-  render(scene, camera) {
+  render(scene, camera, fadeOpacity = 0) {
     const canvas = this.canvas;
     const ctx = this.ctx;
 
@@ -40,6 +41,14 @@ class Renderer {
     scene.renderWorld(canvas, ctx);
 
     ctx.restore();
+
+    if (fadeOpacity > 0) {
+      ctx.save();
+      ctx.globalAlpha = fadeOpacity;
+      ctx.fillStyle = "black";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.restore();
+    }
   }
 }
 

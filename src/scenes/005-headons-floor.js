@@ -18,12 +18,12 @@ class Scene005HeadonsFloor extends Scene {
   /**
    * @param {number} dt
    * @param {Camera} camera
-   * @returns {boolean}
+   * @returns {null}
    */
   update(dt, camera) {
     this.player.update(dt);
     camera.updateTarget(this.player.position, dt);
-    return false;
+    return null;
   }
 
   /**

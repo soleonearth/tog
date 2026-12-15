@@ -33,10 +33,10 @@ class NPCDialogScene extends Scene {
   /**
    * @param {number} dt
    * @param {Camera} _camera
-   * @returns {boolean}
+   * @returns {"finished" | null}
    */
   update(dt, _camera) {
-    return this.playback.update(dt);
+    return this.playback.update(dt) ? "finished" : null;
   }
 
   /**

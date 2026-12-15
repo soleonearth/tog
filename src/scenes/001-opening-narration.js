@@ -1,6 +1,6 @@
 import TextScene from "../textScene.js";
 
-const scene001OpeningNarration = new TextScene([
+const texts = [
   "What do you desire?",
   "Money and wealth?",
   "Honor and pride?",
@@ -10,6 +10,10 @@ const scene001OpeningNarration = new TextScene([
   "Something that transcends all these?",
   "Whatever you desire ...",
   "... is here.",
-]);
+];
+
+function scene001OpeningNarration() {
+  return new TextScene(texts);
+}
 
 export default scene001OpeningNarration;
