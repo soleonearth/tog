@@ -1,47 +1,49 @@
 import Renderer from "./renderer.js";
 import SceneManager from "./sceneManager.js";
 import Vec2 from "./vec2.js";
+import type Scene from "./scene.js";
+import type { SceneRegistry } from "./sceneManager.js";
 
-/** @import Scene from "./scene.js"; */
-/** @import { SceneRegistry } from "./sceneManager.js"; */
+type KeyPress = {
+  scene: Scene | null;
+  key: string;
+  captured: boolean;
+};
 
-class Engine {
-  /** @type {Map<string, { scene: Scene | null; key: string; captured: boolean }>} */
-  #heldKeys = new Map();
+class Engine<SceneId extends string = string> {
+  readonly renderer: Renderer;
+  readonly scenes: SceneManager<SceneId>;
+  readonly #heldKeys = new Map<string, KeyPress>();
 
-  /**
-   * @param {HTMLCanvasElement} canvas
-   * @param {SceneRegistry} scenes
-   * @param {string} startId
-   * @param {string} [startSpawn]
-   */
-  constructor(canvas, scenes, startId, startSpawn) {
+  constructor(
+    canvas: HTMLCanvasElement,
+    scenes: SceneRegistry<SceneId>,
+    startId: NoInfer<SceneId>,
+    startSpawn?: string,
+  ) {
     this.renderer = new Renderer(canvas);
     this.scenes = new SceneManager(scenes, startId, startSpawn);
     this.attachEventListeners();
   }
 
-  start() {
-    /** @type {number | undefined} */
-    let lastTime;
-    /** @param {number} t */
-    const _loop = (t) => {
+  start(): void {
+    let lastTime: number | undefined;
+    const frame = (t: number) => {
       const dt = Math.max(0, t - (lastTime ?? t));
       this.loop(dt / 1000);
       lastTime = t;
-      requestAnimationFrame(_loop);
+      requestAnimationFrame(frame);
     };
-    requestAnimationFrame(_loop);
+    requestAnimationFrame(frame);
   }
 
-  /** @param {number} dt */
-  loop(dt) {
+  loop(dt: number): void {
     this.scenes.update(dt);
     const { scene, camera } = this.scenes.active;
     this.renderer.render(scene.layers, camera, this.scenes.fadeOpacity);
   }
 
-  attachEventListeners() {
+  attachEventListeners(): void {
     this.renderer.canvas.addEventListener("click", (e) => {
       e.preventDefault();
       this.scenes.inputScene?.onClick(new Vec2(e.clientX, e.clientY), true);

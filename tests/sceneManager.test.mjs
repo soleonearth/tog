@@ -8,9 +8,9 @@ const server = await createServer({
 });
 after(() => server.close());
 
-const { default: Engine } = await server.ssrLoadModule("/src/engine.js");
-const { default: Scene } = await server.ssrLoadModule("/src/scene.js");
-const { default: SceneManager } = await server.ssrLoadModule("/src/sceneManager.js");
+const { default: Engine } = await server.ssrLoadModule("/src/engine.ts");
+const { default: Scene } = await server.ssrLoadModule("/src/scene.ts");
+const { default: SceneManager } = await server.ssrLoadModule("/src/sceneManager.ts");
 const { default: createScenes } = await server.ssrLoadModule("/src/game.js");
 const { default: Loader } = await server.ssrLoadModule("/src/assets/loader.js");
 const { default: TowerApproach } = await server.ssrLoadModule("/src/scenes/003-into-the-tower.js");

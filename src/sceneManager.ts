@@ -1,58 +1,60 @@
 import Camera from "./camera.js";
 import Tween from "./tween.js";
 import Vec2 from "./vec2.js";
+import type Scene from "./scene.js";
 
-/** @import Scene from "./scene.js"; */
+export type SpawnPoint = Readonly<{ x: number; y: number }>;
+export type SceneSpawn = Readonly<SpawnPoint & { name: string }>;
+export type SceneEntry = Readonly<{ spawn?: SceneSpawn }>;
+export type SceneRoute<Id extends string = string> = Readonly<{ to: Id; spawn?: string; fadeSeconds?: number }>;
 
-/** @typedef {Readonly<{ x: number; y: number }>} SpawnPoint */
-/** @typedef {Readonly<SpawnPoint & { name: string }>} SceneSpawn */
-/** @typedef {Readonly<{ spawn?: SceneSpawn }>} SceneEntry */
-/** @typedef {Readonly<{ to: string; spawn?: string; fadeSeconds?: number }>} SceneRoute */
-/**
- * A condition reads game progress when an exit is requested.
- * @typedef {SceneRoute & { when: () => boolean }} SceneBranch
- */
-/** @typedef {SceneRoute | { branches: readonly SceneBranch[]; fallback: SceneRoute }} SceneExit */
-/** @typedef {(name: string) => () => void} BindExit */
-/**
- * @typedef {{
- *   create: (bindExit: BindExit, entry: SceneEntry) => Scene;
- *   exits?: Readonly<Record<string, SceneExit>>;
- *   spawns?: Readonly<Record<string, SpawnPoint>>;
- *   defaultSpawn?: string;
- * }} SceneDefinition
- */
-/** @typedef {Record<string, SceneDefinition>} SceneRegistry */
-/** @typedef {{ id: string; scene: Scene; camera: Camera; visit: symbol; spawn?: SceneSpawn }} ActiveScene */
-/**
- * @typedef {{
- *   destination: ActiveScene;
- *   halfDuration: number;
- *   opacity: Tween;
- *   revealing: boolean;
- * }} SceneFade
- */
+/** A condition reads game progress when an exit is requested. */
+export type SceneBranch<Id extends string = string> = SceneRoute<Id> & { when: () => boolean };
+export type SceneExit<Id extends string = string> = SceneRoute<Id> | {
+  branches: readonly SceneBranch<Id>[];
+  fallback: SceneRoute<Id>;
+};
+export type BindExit = (name: string) => () => void;
+export type SceneDefinition<Id extends string = string> = {
+  create: (bindExit: BindExit, entry: SceneEntry) => Scene;
+  exits?: Readonly<Record<string, SceneExit<Id>>>;
+  spawns?: Readonly<Record<string, SpawnPoint>>;
+  defaultSpawn?: string;
+};
+export type SceneRegistry<Id extends string = string> = Readonly<Record<Id, SceneDefinition<Id>>>;
 
-class SceneManager {
-  /** @type {SceneRegistry} */
-  #registry;
-  /** @type {ActiveScene} */
-  #active;
-  /** @type {SceneRoute | null} */
-  #pending = null;
-  /** @type {SceneFade | null} */
-  #fade = null;
+type ActiveScene<Id extends string> = Readonly<{
+  id: Id;
+  scene: Scene;
+  camera: Camera;
+  visit: symbol;
+  spawn?: SceneSpawn;
+}>;
 
-  /**
-   * @param {SceneRegistry} registry
-   * @param {string} startId
-   * @param {string} [startSpawn]
-   */
-  constructor(registry, startId, startSpawn) {
+enum FadePhase {
+  Covering = "covering",
+  Revealing = "revealing",
+}
+
+type SceneFade<Id extends string> = {
+  destination: ActiveScene<Id>;
+  halfDuration: number;
+  opacity: Tween;
+  phase: FadePhase;
+};
+
+class SceneManager<SceneId extends string = string> {
+  readonly #registry: SceneRegistry<SceneId>;
+  #active: ActiveScene<SceneId>;
+  #pending: SceneRoute<SceneId> | null = null;
+  #fade: SceneFade<SceneId> | null = null;
+
+  constructor(registry: SceneRegistry<SceneId>, startId: NoInfer<SceneId>, startSpawn?: string) {
     if (!Object.hasOwn(registry, startId)) {
       throw new Error(`Unknown starting scene "${startId}"`);
     }
-    for (const [id, definition] of Object.entries(registry)) {
+    for (const id of Object.keys(registry) as SceneId[]) {
+      const definition = registry[id];
       for (const [name, { x, y }] of Object.entries(definition.spawns ?? {})) {
         if (!name.trim() || !Number.isFinite(x) || !Number.isFinite(y)) {
           throw new Error(`Scene "${id}" has an invalid spawn "${name}"`);
@@ -94,8 +96,7 @@ class SceneManager {
     return this.#fade?.opacity.value ?? 0;
   }
 
-  /** @param {number} dt */
-  update(dt) {
+  update(dt: number): void {
     if (this.#fade) {
       this.#updateFade(dt, this.#fade);
       return;
@@ -116,33 +117,24 @@ class SceneManager {
 
     const opacity = new Tween(0);
     opacity.tweenTo(1, halfDuration);
-    this.#fade = { destination, halfDuration, opacity, revealing: false };
+    this.#fade = { destination, halfDuration, opacity, phase: FadePhase.Covering };
   }
 
-  /**
-   * @param {number} dt
-   * @param {SceneFade} fade
-   */
-  #updateFade(dt, fade) {
+  #updateFade(dt: number, fade: SceneFade<SceneId>): void {
     fade.opacity.update(dt);
     if (!fade.opacity.finished) return;
 
-    if (fade.revealing) {
+    if (fade.phase === FadePhase.Revealing) {
       this.#fade = null;
       return;
     }
 
-    fade.revealing = true;
+    fade.phase = FadePhase.Revealing;
     fade.opacity.tweenTo(0, fade.halfDuration);
     this.#activate(fade.destination);
   }
 
-  /**
-   * @param {string} id
-   * @param {string} [requestedSpawn]
-   * @returns {ActiveScene}
-   */
-  #create(id, requestedSpawn) {
+  #create(id: SceneId, requestedSpawn?: string): ActiveScene<SceneId> {
     const definition = this.#registry[id];
     const visit = Symbol(id);
     const spawn = resolveSpawn(definition, requestedSpawn, "Scene entry", id);
@@ -159,7 +151,7 @@ class SceneManager {
       return () => {
         // A callback belongs to one visit, including when its work finishes asynchronously.
         if (this.#active?.visit !== visit || this.#pending) return;
-        if (this.#fade && !this.#fade.revealing) return;
+        if (this.#fade?.phase === FadePhase.Covering) return;
         // Evaluate the first matching branch once, when this visit requests the exit.
         this.#pending = "branches" in exit
           ? exit.branches.find((branch) => branch.when()) ?? exit.fallback
@@ -169,8 +161,7 @@ class SceneManager {
     return { id, scene, camera, visit, spawn };
   }
 
-  /** @param {ActiveScene} destination */
-  #activate(destination) {
+  #activate(destination: ActiveScene<SceneId>): void {
     const outgoing = this.#active;
     this.#active = destination;
     outgoing.scene.onExit();
@@ -178,12 +169,11 @@ class SceneManager {
   }
 }
 
-/**
- * @param {SceneRegistry} registry
- * @param {SceneRoute | undefined} route
- * @param {string} label
- */
-function validateRoute(registry, route, label) {
+function validateRoute<Id extends string>(
+  registry: SceneRegistry<Id>,
+  route: SceneRoute<Id> | undefined,
+  label: string,
+): void {
   if (!route) throw new Error(`${label} needs a destination`);
   if (!Object.hasOwn(registry, route.to)) {
     throw new Error(`${label} targets unknown scene "${route.to}"`);
@@ -195,14 +185,12 @@ function validateRoute(registry, route, label) {
   }
 }
 
-/**
- * @param {SceneDefinition} definition
- * @param {string | undefined} requested
- * @param {string} label
- * @param {string} id
- * @returns {SceneSpawn | undefined}
- */
-function resolveSpawn(definition, requested, label, id) {
+function resolveSpawn<Id extends string>(
+  definition: SceneDefinition<Id>,
+  requested: string | undefined,
+  label: string,
+  id: Id,
+): SceneSpawn | undefined {
   const name = requested ?? definition.defaultSpawn;
   const spawns = definition.spawns;
   if (name === undefined) {

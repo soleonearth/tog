@@ -1,23 +1,19 @@
-/** @import Camera from "./camera.js"; */
+import type Camera from "./camera.js";
 
-/** @typedef {Readonly<{ width: number; height: number }>} RenderViewport */
-/**
- * Screen coordinates start at the viewport center. World coordinates also follow the camera.
- * @typedef {Readonly<{
- *   id: string;
- *   space: "world" | "screen";
- *   draw: (viewport: RenderViewport, ctx: CanvasRenderingContext2D) => void;
- * }>} RenderLayer
- */
+export type RenderViewport = Readonly<{ width: number; height: number }>;
+
+/** Screen coordinates start at the viewport center. World coordinates also follow the camera. */
+export type RenderLayer = Readonly<{
+  id: string;
+  space: "world" | "screen";
+  draw: (viewport: RenderViewport, ctx: CanvasRenderingContext2D) => void;
+}>;
 
 class Renderer {
-  /** @type {HTMLCanvasElement} */
-  canvas;
-  /** @type {CanvasRenderingContext2D} */
-  ctx;
+  readonly canvas: HTMLCanvasElement;
+  readonly ctx: CanvasRenderingContext2D;
 
-  /** @param {HTMLCanvasElement} canvas */
-  constructor(canvas) {
+  constructor(canvas: HTMLCanvasElement) {
     const ctx = canvas.getContext("2d");
     if (!ctx) {
       alert("CanvasRenderingContext2D is not supported!");
@@ -27,12 +23,7 @@ class Renderer {
     this.ctx = ctx;
   }
 
-  /**
-   * @param {readonly RenderLayer[]} layers
-   * @param {Camera} camera
-   * @param {number} fadeOpacity
-   */
-  render(layers, camera, fadeOpacity = 0) {
+  render(layers: readonly RenderLayer[], camera: Camera, fadeOpacity = 0): void {
     const viewport = { width: window.innerWidth, height: window.innerHeight };
     if (this.canvas.width !== viewport.width) this.canvas.width = viewport.width;
     if (this.canvas.height !== viewport.height) this.canvas.height = viewport.height;
@@ -55,12 +46,7 @@ class Renderer {
     }
   }
 
-  /**
-   * @param {RenderLayer} layer
-   * @param {RenderViewport} viewport
-   * @param {Camera} camera
-   */
-  #drawLayer(layer, viewport, camera) {
+  #drawLayer(layer: RenderLayer, viewport: RenderViewport, camera: Camera): void {
     const ctx = this.ctx;
     ctx.save();
     try {

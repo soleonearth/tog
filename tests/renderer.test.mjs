@@ -8,7 +8,7 @@ const server = await createServer({
 });
 after(() => server.close());
 
-const { default: Renderer } = await server.ssrLoadModule("/src/renderer.js");
+const { default: Renderer } = await server.ssrLoadModule("/src/renderer.ts");
 
 test("layers interleave in draw order with independent transforms, opacity, and paths", (t) => {
   const output = [];
