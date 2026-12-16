@@ -13,7 +13,7 @@ const { defineSpriteClips } = await server.ssrLoadModule("/src/spriteClips.ts");
 const { default: Sprite } = await server.ssrLoadModule("/src/sprite.ts");
 const { default: Camera } = await server.ssrLoadModule("/src/camera.ts");
 const { default: Tween } = await server.ssrLoadModule("/src/tween.ts");
-const { default: TowerApproach } = await server.ssrLoadModule("/src/scenes/003-into-the-tower.js");
+const { default: TowerApproach } = await server.ssrLoadModule("/src/scenes/003-into-the-tower.ts");
 
 test("keyframe definitions can be reused with independent playheads", () => {
   const frames = [{ time: 0, value: 0 }, { time: 1, value: 8 }];

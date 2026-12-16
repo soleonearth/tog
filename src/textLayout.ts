@@ -1,15 +1,11 @@
-/** @import TextPlayback from "./textPlayback.js"; */
-/** @import { PreparedPage } from "./textPlayback.js"; */
+import type TextPlayback from "./textPlayback.js";
+import type { PreparedPage } from "./textPlayback.js";
 
-/** @typedef {{ index: number; text: string; offset: number; x: number }} TextRun */
+type TextRun = { index: number; text: string; offset: number; x: number };
+type TextLayout = { font: string; width: number; lines: { runs: TextRun[]; width: number }[] };
+type TextDrawOptions = { x: number; y: number; width: number; lineHeight: number; center?: boolean };
 
-/**
- * @param {CanvasRenderingContext2D} ctx
- * @param {string} text
- * @param {number} maxWidth
- * @returns {{ text: string; offset: number }[]}
- */
-function wrapLines(ctx, text, maxWidth) {
+function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number) {
   const lines = [];
   let offset = 0;
 
@@ -36,13 +32,7 @@ function wrapLines(ctx, text, maxWidth) {
   return lines;
 }
 
-/**
- * @param {CanvasRenderingContext2D} ctx
- * @param {string} text
- * @param {number} maxWidth
- * @returns {string[]}
- */
-export function wrapText(ctx, text, maxWidth) {
+export function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
   const lines = [];
 
   for (const paragraph of text.split("\n")) {
@@ -62,13 +52,7 @@ export function wrapText(ctx, text, maxWidth) {
   return lines;
 }
 
-/**
- * @param {CanvasRenderingContext2D} ctx
- * @param {PreparedPage} page
- * @param {number} maxWidth
- * @returns {{ runs: TextRun[]; width: number }[]}
- */
-function layoutPage(ctx, page, maxWidth) {
+function layoutPage(ctx: CanvasRenderingContext2D, page: PreparedPage, maxWidth: number): TextLayout["lines"] {
   return wrapLines(ctx, page.text, maxWidth).map((line) => {
     const end = line.offset + line.text.length;
     const runs = page.spans.flatMap((span, index) => {
@@ -89,15 +73,13 @@ function layoutPage(ctx, page, maxWidth) {
   });
 }
 
-/** @type {WeakMap<PreparedPage, { font: string; width: number; lines: ReturnType<typeof layoutPage> }>} */
-const layouts = new WeakMap();
+const layouts = new WeakMap<PreparedPage, TextLayout>();
 
-/**
- * @param {CanvasRenderingContext2D} ctx
- * @param {TextPlayback} playback
- * @param {{ x: number; y: number; width: number; lineHeight: number; center?: boolean }} options
- */
-export function drawTextPage(ctx, playback, { x, y, width, lineHeight, center = false }) {
+export function drawTextPage(
+  ctx: CanvasRenderingContext2D,
+  playback: TextPlayback,
+  { x, y, width, lineHeight, center = false }: TextDrawOptions,
+): void {
   const page = playback.page;
   if (!page) return;
 

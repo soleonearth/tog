@@ -1,14 +1,8 @@
 import DialogScene from "../dialogScene.js";
 import Vec2 from "../vec2.js";
+import type { PlayerSpriteAssets } from "../player.js";
 
-/** @import { PlayerSpriteAssets } from "../player.js"; */
-
-/**
- * @param {PlayerSpriteAssets} assetStore
- * @param {() => void} [onComplete]
- * @returns {DialogScene}
- */
-function scene002Rachel(assetStore, onComplete) {
+function scene002Rachel(assetStore: PlayerSpriteAssets, onComplete?: () => void) {
   return new DialogScene(
     [
       {

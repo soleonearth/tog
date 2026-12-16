@@ -11,11 +11,11 @@ after(() => server.close());
 const { default: Engine } = await server.ssrLoadModule("/src/engine.ts");
 const { default: Scene } = await server.ssrLoadModule("/src/scene.ts");
 const { default: SceneManager } = await server.ssrLoadModule("/src/sceneManager.ts");
-const { default: createScenes } = await server.ssrLoadModule("/src/game.js");
+const { default: createScenes } = await server.ssrLoadModule("/src/game.ts");
 const { default: Loader } = await server.ssrLoadModule("/src/assets/loader.ts");
 const { default: AssetStore } = await server.ssrLoadModule("/src/assets/store.ts");
-const { default: TowerApproach } = await server.ssrLoadModule("/src/scenes/003-into-the-tower.js");
-const { default: HeadonsFloor } = await server.ssrLoadModule("/src/scenes/005-headons-floor.js");
+const { default: TowerApproach } = await server.ssrLoadModule("/src/scenes/003-into-the-tower.ts");
+const { default: HeadonsFloor } = await server.ssrLoadModule("/src/scenes/005-headons-floor.ts");
 
 class TestScene extends Scene {
   constructor(id, events, onUpdate) {

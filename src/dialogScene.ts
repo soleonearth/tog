@@ -1,64 +1,51 @@
 import Scene from "./scene.js";
 import TextPlayback from "./textPlayback.js";
 import { drawTextPage } from "./textLayout.js";
+import type Camera from "./camera.js";
+import type { RenderViewport } from "./renderer.js";
+import type { TextPage } from "./textPlayback.js";
+import type Vec2 from "./vec2.js";
 
-/** @import Vec2 from "./vec2.js"; */
-/** @import Camera from "./camera.js"; */
-/** @import { TextPage } from "./textPlayback.js"; */
-/** @import { RenderViewport } from "./renderer.js"; */
+type Portrait = { image: HTMLImageElement; start: Vec2; size: Vec2 };
+type Character<Speaker extends string> = { name: Speaker; sprite: Portrait };
+type Dialogue<Speaker extends string> = { character: Speaker; text: TextPage; isLeft: boolean };
 
-/** @typedef {{ image: HTMLImageElement, start: Vec2, size: Vec2 }} Sprite */
-/** @typedef {{ name: string; sprite: Sprite }} Character */
-/** @typedef {{ character: string; text: TextPage; isLeft: boolean }} Dialog */
-
-class NPCDialogScene extends Scene {
-  /** @type {Scene["layers"]} */
-  layers = [
+class NPCDialogScene<Speaker extends string> extends Scene {
+  readonly playback: TextPlayback;
+  override readonly layers: Scene["layers"] = [
     { id: "dialogue", space: "screen", draw: (viewport, ctx) => this.#drawDialogue(viewport, ctx) },
   ];
 
-  /** @type {Record<string, Sprite>} */
-  characterSprites;
-  /** @type {Dialog[]} */
-  dialogs;
+  readonly characterSprites: ReadonlyMap<Speaker, Portrait>;
+  readonly dialogs: readonly Dialogue<Speaker>[];
 
-  /**
-   * @param {Character[]} characters
-   * @param {Dialog[]} dialogs
-   * @param {() => void} [onComplete]
-   */
-  constructor(characters, dialogs, onComplete) {
+  constructor(
+    characters: readonly Character<Speaker>[],
+    dialogs: readonly Dialogue<NoInfer<Speaker>>[],
+    onComplete?: () => void,
+  ) {
     super();
-    this.characterSprites = {};
-    for (const npc of characters) {
-      this.characterSprites[npc.name] = npc.sprite;
-    }
+    this.characterSprites = new Map(characters.map(({ name, sprite }) => [name, sprite]));
     this.dialogs = dialogs;
     this.playback = new TextPlayback(dialogs.map((dialog) => dialog.text), 0.05, onComplete);
   }
 
-  /**
-   * @param {number} dt
-   * @param {Camera} _camera
-   */
-  update(dt, _camera) {
+  override update(dt: number, _camera: Camera): void {
     this.playback.update(dt);
   }
 
-  /**
-   * @param {RenderViewport} viewport
-   * @param {CanvasRenderingContext2D} ctx
-   */
-  #drawDialogue(viewport, ctx) {
+  #drawDialogue(viewport: RenderViewport, ctx: CanvasRenderingContext2D): void {
     const { width, height } = viewport;
     ctx.fillStyle = "black";
     ctx.fillRect(-width / 2, -height / 2, width, height);
     if (this.playback.finished) return;
 
-    ctx.save();
     const characterWidth = 200;
     const dialog = this.dialogs[this.playback.index];
-    const char = this.characterSprites[dialog.character];
+    const char = this.characterSprites.get(dialog.character);
+    if (!char) throw new Error(`Unknown dialogue speaker "${dialog.character}"`);
+
+    ctx.save();
     const characterHeight = char.size.y * (characterWidth / char.size.x);
     ctx.imageSmoothingEnabled = false;
 
@@ -102,22 +89,13 @@ class NPCDialogScene extends Scene {
     }
   }
 
-  /**
-   * @param {Vec2} _pos
-   * @param {boolean} _left
-   */
-  onClick(_pos, _left) {
+  override onClick(_pos: Vec2, _left: boolean): void {
     this.playback.advance();
   }
 
-  /** @param {string} _key */
-  keyUp(_key) {}
+  override keyUp(_key: string): void {}
 
-  /**
-   * @param {string} key
-   * @returns {boolean}
-   */
-  keyDown(key) {
+  override keyDown(key: string): boolean {
     if (key !== " " && key !== "Enter") return false;
     this.playback.advance();
     return true;

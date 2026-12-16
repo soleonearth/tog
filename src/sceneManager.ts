@@ -21,7 +21,7 @@ export type SceneDefinition<Id extends string = string> = {
   spawns?: Readonly<Record<string, SpawnPoint>>;
   defaultSpawn?: string;
 };
-export type SceneRegistry<Id extends string = string> = Readonly<Record<Id, SceneDefinition<Id>>>;
+export type SceneRegistry<Id extends string = string> = Readonly<Record<Id, SceneDefinition<NoInfer<Id>>>>;
 
 type ActiveScene<Id extends string> = Readonly<{
   id: Id;

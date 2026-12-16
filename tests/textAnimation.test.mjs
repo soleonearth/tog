@@ -8,12 +8,12 @@ const server = await createServer({
 });
 after(() => server.close());
 
-const { default: TextPlayback } = await server.ssrLoadModule("/src/textPlayback.js");
-const { drawTextPage } = await server.ssrLoadModule("/src/textLayout.js");
-const { default: TextScene } = await server.ssrLoadModule("/src/textScene.js");
-const { default: DialogScene } = await server.ssrLoadModule("/src/dialogScene.js");
-const { default: createOpening } = await server.ssrLoadModule("/src/scenes/001-opening-narration.js");
-const { default: createRachelScene } = await server.ssrLoadModule("/src/scenes/002-rachel.js");
+const { default: TextPlayback } = await server.ssrLoadModule("/src/textPlayback.ts");
+const { drawTextPage } = await server.ssrLoadModule("/src/textLayout.ts");
+const { default: TextScene } = await server.ssrLoadModule("/src/textScene.ts");
+const { default: DialogScene } = await server.ssrLoadModule("/src/dialogScene.ts");
+const { default: createOpening } = await server.ssrLoadModule("/src/scenes/001-opening-narration.ts");
+const { default: createRachelScene } = await server.ssrLoadModule("/src/scenes/002-rachel.ts");
 
 function sample(playback, index = 0) {
   return playback.sample(playback.page.spans[index]);

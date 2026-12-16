@@ -1,5 +1,6 @@
-/** @type {import("../renderer.js").RenderLayer} */
-const floorBackdrop = {
+import type { RenderLayer } from "../renderer.js";
+
+const floorBackdrop: RenderLayer = {
   id: "floor-backdrop",
   space: "screen",
   draw({ width, height }, ctx) {

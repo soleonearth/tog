@@ -1,30 +1,41 @@
 import { keyframeClip, lerp } from "./animation.js";
+import type { AnimationClip } from "./animation.js";
 
-/** @import { AnimationClip } from "./animation.js"; */
+type TextPose = { opacity?: number; x?: number; y?: number };
+type TextEffect = TextPose & { duration: number };
+type TextSpan = {
+  text: string;
+  start?: number;
+  charDelay?: number;
+  enter?: TextEffect;
+  idle?: TextEffect;
+};
+export type TextPage = string | { id?: string; spans: readonly TextSpan[]; instant?: boolean };
 
-/** @typedef {{ opacity?: number; x?: number; y?: number }} TextPose */
-/** @typedef {TextPose & { duration: number }} TextEffect */
-/**
- * @typedef {{
- *   text: string;
- *   start?: number;
- *   charDelay?: number;
- *   enter?: TextEffect;
- *   idle?: TextEffect;
- * }} TextSpan
- */
-/** @typedef {string | { id?: string; spans: TextSpan[]; instant?: boolean }} TextPage */
+type PreparedEffect = { opacity: number; x: number; y: number; curve: AnimationClip<number> };
+type PreparedSpan = {
+  offset: number;
+  length: number;
+  boundaries: number[];
+  start: number;
+  charDelay: number;
+  end: number;
+  enter?: PreparedEffect;
+  idle?: PreparedEffect;
+};
+export type PreparedPage = {
+  text: string;
+  spans: PreparedSpan[];
+  duration: number;
+  instant: boolean;
+  plain: boolean;
+};
+type TextSample = { length: number; opacity: number; x: number; y: number };
 
 const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 const timeEpsilon = 1e-9;
 
-/**
- * @param {TextEffect | undefined} effect
- * @param {string} label
- * @param {boolean} loop
- * @returns {{ opacity: number; x: number; y: number; curve: AnimationClip<number> } | undefined}
- */
-function makeEffect(effect, label, loop) {
+function makeEffect(effect: TextEffect | undefined, label: string, loop: boolean): PreparedEffect | undefined {
   if (!effect) return;
 
   const { duration, opacity = 1, x = 0, y = 0 } = effect;
@@ -47,27 +58,7 @@ function makeEffect(effect, label, loop) {
   return { opacity, x, y, curve: keyframeClip(frames, lerp) };
 }
 
-/**
- * @typedef {{
- *   offset: number;
- *   length: number;
- *   boundaries: number[];
- *   start: number;
- *   charDelay: number;
- *   end: number;
- *   enter: ReturnType<typeof makeEffect>;
- *   idle: ReturnType<typeof makeEffect>;
- * }} PreparedSpan
- */
-/** @typedef {{ text: string; spans: PreparedSpan[]; duration: number; instant: boolean; plain: boolean }} PreparedPage */
-
-/**
- * @param {TextPage} page
- * @param {number} defaultDelay
- * @param {number} pageIndex
- * @returns {PreparedPage}
- */
-function compilePage(page, defaultDelay, pageIndex) {
+function compilePage(page: TextPage, defaultDelay: number, pageIndex: number): PreparedPage {
   const definition = typeof page === "string" ? { spans: [{ text: page }] } : page;
   let text = "";
   let previousEnd = 0;
@@ -103,20 +94,13 @@ function compilePage(page, defaultDelay, pageIndex) {
 }
 
 class TextPlayback {
-  /** @type {PreparedPage[]} */
-  #pages;
+  readonly #pages: PreparedPage[];
   #index = 0;
   #time = 0;
   #skipped = false;
-  /** @type {(() => void) | undefined} */
-  #onComplete;
+  #onComplete?: () => void;
 
-  /**
-   * @param {TextPage[]} pages
-   * @param {number} defaultDelay
-   * @param {() => void} [onComplete]
-   */
-  constructor(pages, defaultDelay, onComplete) {
+  constructor(pages: readonly TextPage[], defaultDelay: number, onComplete?: () => void) {
     this.#pages = pages.map((page, index) => compilePage(page, defaultDelay, index));
     this.#onComplete = onComplete;
   }
@@ -125,8 +109,7 @@ class TextPlayback {
     return this.#index;
   }
 
-  /** @returns {PreparedPage | undefined} */
-  get page() {
+  get page(): PreparedPage | undefined {
     return this.#pages[this.#index];
   }
 
@@ -139,8 +122,7 @@ class TextPlayback {
     return !page || page.instant || this.#skipped || this.#time + timeEpsilon >= page.duration;
   }
 
-  /** @param {number} dt */
-  update(dt) {
+  update(dt: number): void {
     if (this.finished) this.#complete();
     else if (Number.isFinite(dt) && dt > 0) this.#time += dt;
   }
@@ -164,11 +146,7 @@ class TextPlayback {
     onComplete?.();
   }
 
-  /**
-   * @param {PreparedSpan} span
-   * @returns {{ length: number; opacity: number; x: number; y: number }}
-   */
-  sample(span) {
+  sample(span: PreparedSpan): TextSample {
     const settled = this.#skipped || this.page?.instant;
     if (settled) return { length: span.length, opacity: 1, x: 0, y: 0 };
 

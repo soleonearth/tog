@@ -1,40 +1,27 @@
 import Scene from "./scene.js";
 import TextPlayback from "./textPlayback.js";
 import { drawTextPage } from "./textLayout.js";
-
-/** @import Camera from "./camera.js"; */
-/** @import Vec2 from "./vec2.js"; */
-/** @import { TextPage } from "./textPlayback.js"; */
-/** @import { RenderViewport } from "./renderer.js"; */
+import type Camera from "./camera.js";
+import type { RenderViewport } from "./renderer.js";
+import type { TextPage } from "./textPlayback.js";
+import type Vec2 from "./vec2.js";
 
 class TextScene extends Scene {
-  /** @type {Scene["layers"]} */
-  layers = [
+  readonly playback: TextPlayback;
+  override readonly layers: Scene["layers"] = [
     { id: "narration", space: "screen", draw: (viewport, ctx) => this.#drawText(viewport, ctx) },
   ];
 
-  /**
-   * @param {TextPage[]} texts
-   * @param {() => void} [onComplete]
-   */
-  constructor(texts, onComplete) {
+  constructor(texts: readonly TextPage[], onComplete?: () => void) {
     super();
     this.playback = new TextPlayback(texts, 0.1, onComplete);
   }
 
-  /**
-   * @param {number} dt
-   * @param {Camera} _camera
-   */
-  update(dt, _camera) {
+  override update(dt: number, _camera: Camera): void {
     this.playback.update(dt);
   }
 
-  /**
-   * @param {RenderViewport} viewport
-   * @param {CanvasRenderingContext2D} ctx
-   */
-  #drawText(viewport, ctx) {
+  #drawText(viewport: RenderViewport, ctx: CanvasRenderingContext2D): void {
     const { width, height } = viewport;
     ctx.fillStyle = "black";
     ctx.fillRect(-width / 2, -height / 2, width, height);
@@ -55,22 +42,13 @@ class TextScene extends Scene {
     }
   }
 
-  /**
-   * @param {Vec2} _pos
-   * @param {boolean} _left
-   */
-  onClick(_pos, _left) {
+  override onClick(_pos: Vec2, _left: boolean): void {
     this.playback.advance();
   }
 
-  /** @param {string} _key */
-  keyUp(_key) {}
+  override keyUp(_key: string): void {}
 
-  /**
-   * @param {string} key
-   * @returns {boolean}
-   */
-  keyDown(key) {
+  override keyDown(key: string): boolean {
     if (key !== " " && key !== "Enter") return false;
     this.playback.advance();
     return true;
