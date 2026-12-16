@@ -1,12 +1,22 @@
 import KeyframedAnimation, { lerp } from "../animation.js";
 import Player from "../player.js";
 import Scene from "../scene.js";
+import floorBackdrop from "./floorBackdrop.js";
 
 /** @import AssetStore from "../assets/store.js"; */
 /** @import Vec2 from "../vec2.js"; */
 /** @import Camera from "../camera.js"; */
 
 class Scene003IntoTheTower extends Scene {
+  /** @type {Scene["layers"]} */
+  layers = [
+    floorBackdrop,
+    { id: "movement-hint", space: "world", draw: (_viewport, ctx) => this.#drawMovementHint(ctx) },
+    { id: "gate-hint", space: "world", draw: (_viewport, ctx) => this.#drawGateHint(ctx) },
+    { id: "room-geometry", space: "world", draw: (_viewport, ctx) => this.#drawGeometry(ctx) },
+    { id: "player", space: "world", draw: (_viewport, ctx) => this.player.render(ctx) },
+  ];
+
   /** @type {Player} */
   player;
 
@@ -81,29 +91,8 @@ class Scene003IntoTheTower extends Scene {
     Object.values(this.animations).forEach((animation) => animation.update(dt));
   }
 
-  /**
-   * @param {HTMLCanvasElement} canvas
-   * @param {CanvasRenderingContext2D} ctx
-   */
-  renderScreen(canvas, ctx) {
-    ctx.fillStyle = "black";
-    ctx.fillRect(
-      -canvas.width / 2,
-      -canvas.height / 2,
-      canvas.width,
-      canvas.height,
-    );
-    ctx.fillStyle = "gray";
-    ctx.fillRect(-canvas.width / 2, 20, canvas.width, 10000);
-    ctx.fillStyle = "#1e1e1e";
-    ctx.fillRect(-canvas.width / 2, 30, canvas.width, 10000);
-  }
-
-  /**
-   * @param {HTMLCanvasElement} _canvas
-   * @param {CanvasRenderingContext2D} ctx
-   */
-  renderWorld(_canvas, ctx) {
+  /** @param {CanvasRenderingContext2D} ctx */
+  #drawMovementHint(ctx) {
     // arrow
     this.drawArrow(ctx, -40, -200, 40, -200, 12, "white");
     // button "D"
@@ -116,7 +105,10 @@ class Scene003IntoTheTower extends Scene {
     ctx.fillStyle = "black";
     ctx.font = "56px m5x7";
     ctx.fillText("D", 0, -145);
-    // button "E"
+  }
+
+  /** @param {CanvasRenderingContext2D} ctx */
+  #drawGateHint(ctx) {
     ctx.globalAlpha = this.animations.eKeyHintOpacity.getValue();
     ctx.fillStyle = "gray";
     ctx.fillRect(900 - 40, -180, 80, 80);
@@ -127,7 +119,10 @@ class Scene003IntoTheTower extends Scene {
     ctx.fillStyle = "black";
     ctx.font = "56px m5x7";
     ctx.fillText("E", 900, -145);
-    ctx.globalAlpha = 1;
+  }
+
+  /** @param {CanvasRenderingContext2D} ctx */
+  #drawGeometry(ctx) {
     // left & right wall
     ctx.fillStyle = "#1e1e1e";
     ctx.fillRect(-10000, -10000, 10000 - 500, 100000);
@@ -139,8 +134,6 @@ class Scene003IntoTheTower extends Scene {
     ctx.fillRect(1010, -390, 280, 410);
     ctx.fillStyle = "gray";
     ctx.fillRect(1145, -390, 10, 410);
-    // player
-    this.player.render(ctx);
   }
 
   /**

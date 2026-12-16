@@ -20,6 +20,10 @@ class TestScene extends Scene {
     this.id = id;
     this.events = events;
     this.onUpdate = onUpdate;
+    this.layers = [
+      { id: "screen", space: "screen", draw: () => events.push([id, "screen"]) },
+      { id: "world", space: "world", draw: () => events.push([id, "world"]) },
+    ];
   }
 
   onEnter() {
@@ -33,14 +37,6 @@ class TestScene extends Scene {
   update(dt) {
     this.events.push([this.id, "update", dt]);
     this.onUpdate?.();
-  }
-
-  renderScreen() {
-    this.events.push([this.id, "screen"]);
-  }
-
-  renderWorld() {
-    this.events.push([this.id, "world"]);
   }
 
   keyDown(key) {
@@ -138,6 +134,8 @@ test("a fade hands off at full cover, freezes updates, and consumes transition i
   const document = new EventTarget();
   const canvas = new EventTarget();
   const ctx = {
+    clearRect() {},
+    beginPath() {},
     save() {},
     restore() {},
     translate() {},
@@ -175,15 +173,15 @@ test("a fade hands off at full cover, freezes updates, and consumes transition i
 
     engine.loop(0.25);
     assert.equal(engine.scenes.active.id, "first");
-    assert.deepEqual(events.at(-1), ["fade", 0.5, 0, 0, 800, 600]);
+    assert.deepEqual(events.at(-1), ["fade", 0.5, -400, -300, 800, 600]);
     engine.loop(0.3);
     assert.equal(engine.scenes.active.id, "second");
     assert.deepEqual(events.slice(-5), [
       ["first", "exit"], ["second", "enter"], ["second", "screen"], ["second", "world"],
-      ["fade", 1, 0, 0, 800, 600],
+      ["fade", 1, -400, -300, 800, 600],
     ]);
     engine.loop(0.25);
-    assert.deepEqual(events.at(-1), ["fade", 0.5, 0, 0, 800, 600]);
+    assert.deepEqual(events.at(-1), ["fade", 0.5, -400, -300, 800, 600]);
     engine.loop(0.25);
     assert.equal(engine.scenes.fadeOpacity, 0);
     assert.equal(engine.scenes.inputScene.id, "second");

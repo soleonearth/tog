@@ -1,7 +1,14 @@
 /** @import Vec2 from "./vec2.js"; */
 /** @import Camera from "./camera.js"; */
+/** @import { RenderLayer, RenderViewport } from "./renderer.js"; */
 
 class Scene {
+  /**
+   * Layers are drawn in array order.
+   * @type {readonly RenderLayer[]}
+   */
+  layers = [];
+
   constructor() {
     if (new.target === Scene) {
       throw new Error("Cannot instantiate Scene directly (abstract class)");
@@ -22,26 +29,6 @@ class Scene {
   }
 
   /**
-   * Render stuff in screen space
-   * @abstract
-   * @param {HTMLCanvasElement} _canvas
-   * @param {CanvasRenderingContext2D} _ctx
-   */
-  renderScreen(_canvas, _ctx) {
-    unimplemented("renderScreen");
-  }
-
-  /**
-   * Render stuff in world space
-   * @abstract
-   * @param {HTMLCanvasElement} _canvas
-   * @param {CanvasRenderingContext2D} _ctx
-   */
-  renderWorld(_canvas, _ctx) {
-    unimplemented("renderWorld");
-  }
-
-  /**
    * @abstract
    * @param {Vec2} _pos
    * @param {boolean} _left
@@ -51,12 +38,12 @@ class Scene {
   }
 
   /**
-   * Draws a "[Click]" indicator on the bottom left of the screen, should be
+   * Draws a "[Click]" indicator on the bottom right of the screen, should be
    * called in screen space.
-   * @param {HTMLCanvasElement} canvas
+   * @param {RenderViewport} viewport
    * @param {CanvasRenderingContext2D} ctx
    */
-  showClickIndicator(canvas, ctx) {
+  showClickIndicator(viewport, ctx) {
     ctx.fillStyle = "white";
     ctx.font = "32px m5x7";
     ctx.textAlign = "right";
@@ -64,8 +51,8 @@ class Scene {
     const padding = 40;
     ctx.fillText(
       "[Click]",
-      canvas.width / 2 - padding,
-      canvas.height / 2 - padding,
+      viewport.width / 2 - padding,
+      viewport.height / 2 - padding,
     );
   }
 

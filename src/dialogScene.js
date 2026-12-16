@@ -5,12 +5,18 @@ import { drawTextPage } from "./textLayout.js";
 /** @import Vec2 from "./vec2.js"; */
 /** @import Camera from "./camera.js"; */
 /** @import { TextPage } from "./textPlayback.js"; */
+/** @import { RenderViewport } from "./renderer.js"; */
 
 /** @typedef {{ image: HTMLImageElement, start: Vec2, size: Vec2 }} Sprite */
 /** @typedef {{ name: string; sprite: Sprite }} Character */
 /** @typedef {{ character: string; text: TextPage; isLeft: boolean }} Dialog */
 
 class NPCDialogScene extends Scene {
+  /** @type {Scene["layers"]} */
+  layers = [
+    { id: "dialogue", space: "screen", draw: (viewport, ctx) => this.#drawDialogue(viewport, ctx) },
+  ];
+
   /** @type {Record<string, Sprite>} */
   characterSprites;
   /** @type {Dialog[]} */
@@ -40,17 +46,13 @@ class NPCDialogScene extends Scene {
   }
 
   /**
-   * @param {HTMLCanvasElement} canvas
+   * @param {RenderViewport} viewport
    * @param {CanvasRenderingContext2D} ctx
    */
-  renderScreen(canvas, ctx) {
+  #drawDialogue(viewport, ctx) {
+    const { width, height } = viewport;
     ctx.fillStyle = "black";
-    ctx.fillRect(
-      -canvas.width / 2,
-      -canvas.height / 2,
-      canvas.width,
-      canvas.height,
-    );
+    ctx.fillRect(-width / 2, -height / 2, width, height);
     if (this.playback.finished) return;
 
     ctx.save();
@@ -67,7 +69,7 @@ class NPCDialogScene extends Scene {
       char.start.y,
       char.size.x,
       char.size.y,
-      -canvas.width / 2 + 40,
+      -width / 2 + 40,
       60 - characterHeight,
       characterWidth,
       characterHeight,
@@ -76,35 +78,29 @@ class NPCDialogScene extends Scene {
     ctx.restore();
 
     ctx.fillStyle = "#1e1e1e";
-    ctx.fillRect(-canvas.width / 2, 0, canvas.width, canvas.height / 2);
+    ctx.fillRect(-width / 2, 0, width, height / 2);
     ctx.fillStyle = "gray";
-    ctx.fillRect(-canvas.width / 2, -5, canvas.width, 10);
+    ctx.fillRect(-width / 2, -5, width, 10);
 
     ctx.fillStyle = "white";
     ctx.font = "56px m5x7";
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
-    ctx.fillText(dialog.character + ":", 40 - canvas.width / 2, 40);
+    ctx.fillText(dialog.character + ":", 40 - width / 2, 40);
     ctx.font = "40px m5x7";
 
     ctx.fillStyle = "#bababa";
     drawTextPage(ctx, this.playback, {
-      x: 60 - canvas.width / 2,
+      x: 60 - width / 2,
       y: 120,
-      width: canvas.width - 120,
+      width: width - 120,
       lineHeight: 32,
     });
 
     if (this.playback.ready) {
-      this.showClickIndicator(canvas, ctx);
+      this.showClickIndicator(viewport, ctx);
     }
   }
-
-  /**
-   * @param {HTMLCanvasElement} _canvas
-   * @param {CanvasRenderingContext2D} _ctx
-   */
-  renderWorld(_canvas, _ctx) {}
 
   /**
    * @param {Vec2} _pos

@@ -19,6 +19,12 @@ function sample(playback, index = 0) {
   return playback.sample(playback.page.spans[index]);
 }
 
+function drawScene(scene, ctx) {
+  for (const layer of scene.layers) {
+    layer.draw({ width: 800, height: 600 }, ctx);
+  }
+}
+
 function recordingContext() {
   const draws = [];
   const states = [];
@@ -142,7 +148,7 @@ test("both scene views reveal before advancing via their normal input methods", 
     assert.equal(scene.keyDown("Enter"), true);
     scene.update(0.1, null);
     assert.equal(completions, before);
-    scene.renderScreen({ width: 800, height: 600 }, ctx);
+    drawScene(scene, ctx);
     assert.ok(ctx.draws.some(({ text }) => text === "word"));
     assert.ok(ctx.draws.some(({ text }) => text === "[Click]"));
     scene.onClick(null, true);
@@ -154,12 +160,11 @@ test("both scene views reveal before advancing via their normal input methods", 
 });
 
 test("the opening and Rachel's dialogue use the original plain typewriter", () => {
-  const canvas = { width: 800, height: 600 };
   const ctx = recordingContext();
   const opening = createOpening();
 
   opening.update(0.5, null);
-  opening.renderScreen(canvas, ctx);
+  drawScene(opening, ctx);
   assert.deepEqual(ctx.draws[0], { text: "What ", x: 0, y: -20, alpha: 0.8 });
 
   const rachel = createRachelScene({ get: () => ({}) });
@@ -167,7 +172,7 @@ test("the opening and Rachel's dialogue use the original plain typewriter", () =
   rachel.keyDown("Enter");
   rachel.update(0.4, null);
   ctx.draws.length = 0;
-  rachel.renderScreen(canvas, ctx);
+  drawScene(rachel, ctx);
   assert.deepEqual(ctx.draws.filter(({ text }) => text).map(({ text }) => text), ["Bam:", "Where-", "W"]);
 });
 

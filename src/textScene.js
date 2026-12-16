@@ -5,8 +5,14 @@ import { drawTextPage } from "./textLayout.js";
 /** @import Camera from "./camera.js"; */
 /** @import Vec2 from "./vec2.js"; */
 /** @import { TextPage } from "./textPlayback.js"; */
+/** @import { RenderViewport } from "./renderer.js"; */
 
 class TextScene extends Scene {
+  /** @type {Scene["layers"]} */
+  layers = [
+    { id: "narration", space: "screen", draw: (viewport, ctx) => this.#drawText(viewport, ctx) },
+  ];
+
   /**
    * @param {TextPage[]} texts
    * @param {() => void} [onComplete]
@@ -25,17 +31,13 @@ class TextScene extends Scene {
   }
 
   /**
-   * @param {HTMLCanvasElement} canvas
+   * @param {RenderViewport} viewport
    * @param {CanvasRenderingContext2D} ctx
    */
-  renderScreen(canvas, ctx) {
+  #drawText(viewport, ctx) {
+    const { width, height } = viewport;
     ctx.fillStyle = "black";
-    ctx.fillRect(
-      -canvas.width / 2,
-      -canvas.height / 2,
-      canvas.width,
-      canvas.height,
-    );
+    ctx.fillRect(-width / 2, -height / 2, width, height);
     ctx.fillStyle = "white";
     ctx.font = "56px m5x7";
     ctx.textBaseline = "middle";
@@ -43,21 +45,15 @@ class TextScene extends Scene {
     drawTextPage(ctx, this.playback, {
       x: 0,
       y: 0,
-      width: canvas.width - 40,
+      width: width - 40,
       lineHeight: 40,
       center: true,
     });
 
     if (this.playback.ready && !this.playback.finished) {
-      this.showClickIndicator(canvas, ctx);
+      this.showClickIndicator(viewport, ctx);
     }
   }
-
-  /**
-   * @param {HTMLCanvasElement} _canvas
-   * @param {CanvasRenderingContext2D} _ctx
-   */
-  renderWorld(_canvas, _ctx) {}
 
   /**
    * @param {Vec2} _pos

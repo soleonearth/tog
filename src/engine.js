@@ -37,7 +37,7 @@ class Engine {
   loop(dt) {
     this.scenes.update(dt);
     const { scene, camera } = this.scenes.active;
-    this.renderer.render(scene, camera, this.scenes.fadeOpacity);
+    this.renderer.render(scene.layers, camera, this.scenes.fadeOpacity);
   }
 
   attachEventListeners() {

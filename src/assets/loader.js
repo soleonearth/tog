@@ -3,9 +3,15 @@ import Scene from "../scene.js";
 /** @import Asset from "./asset.js"; */
 /** @import Vec2 from "../vec2.js"; */
 /** @import Camera from "../camera.js"; */
+/** @import { RenderViewport } from "../renderer.js"; */
 
 /** @template {Record<string, Asset<unknown>>} T */
 class Loader extends Scene {
+  /** @type {Scene["layers"]} */
+  layers = [
+    { id: "loading", space: "screen", draw: (viewport, ctx) => this.#drawProgress(viewport, ctx) },
+  ];
+
   /** @type {Record<string, { loaded: number, total: number, }>} */
   progress = {};
   progressPercentage = 0;
@@ -74,19 +80,15 @@ class Loader extends Scene {
   }
 
   /**
-   * @param {HTMLCanvasElement} canvas
+   * @param {RenderViewport} viewport
    * @param {CanvasRenderingContext2D} ctx
    */
-  renderScreen(canvas, ctx) {
+  #drawProgress(viewport, ctx) {
+    const { width, height } = viewport;
     ctx.fillStyle = "black";
-    ctx.fillRect(
-      -canvas.width / 2,
-      -canvas.height / 2,
-      canvas.width,
-      canvas.height,
-    );
+    ctx.fillRect(-width / 2, -height / 2, width, height);
 
-    const progressBarWidth = Math.min(600, canvas.width - 80);
+    const progressBarWidth = Math.min(600, width - 80);
     const progressBarHeight = 40;
 
     const margin = 2;
@@ -106,15 +108,9 @@ class Loader extends Scene {
       progressBarHeight - 2 * margin,
     );
     if (this.progressPercentage > 0.99 && this.isDone) {
-      this.showClickIndicator(canvas, ctx);
+      this.showClickIndicator(viewport, ctx);
     }
   }
-
-  /**
-   * @param {HTMLCanvasElement} _canvas
-   * @param {CanvasRenderingContext2D} _ctx
-   */
-  renderWorld(_canvas, _ctx) {}
 
   /**
    * @param {Vec2} _pos
