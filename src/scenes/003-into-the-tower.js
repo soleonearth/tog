@@ -4,7 +4,7 @@ import Scene from "../scene.js";
 import Tween from "../tween.js";
 import floorBackdrop from "./floorBackdrop.js";
 
-/** @import AssetStore from "../assets/store.js"; */
+/** @import { PlayerSpriteAssets } from "../player.js"; */
 /** @import Vec2 from "../vec2.js"; */
 /** @import Camera from "../camera.js"; */
 /** @import { SpawnPoint } from "../sceneManager.js"; */
@@ -29,7 +29,7 @@ class Scene003IntoTheTower extends Scene {
   });
 
   /**
-   * @param {AssetStore} assetStore
+   * @param {PlayerSpriteAssets} assetStore
    * @param {() => void} onEnterGate
    * @param {SpawnPoint} [spawn]
    */

@@ -4,7 +4,7 @@ import floorBackdrop from "./floorBackdrop.js";
 
 /** @import Camera from "../camera.js"; */
 /** @import Vec2 from "../vec2.js"; */
-/** @import AssetStore from "../assets/store.js"; */
+/** @import { PlayerSpriteAssets } from "../player.js"; */
 /** @import { SpawnPoint } from "../sceneManager.js"; */
 
 class Scene005HeadonsFloor extends Scene {
@@ -18,7 +18,7 @@ class Scene005HeadonsFloor extends Scene {
   player;
 
   /**
-   * @param {AssetStore} assetStore
+   * @param {PlayerSpriteAssets} assetStore
    * @param {SpawnPoint} [spawn]
    */
   constructor(assetStore, spawn) {

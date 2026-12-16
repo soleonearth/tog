@@ -1,26 +1,19 @@
 import Asset, { download } from "./asset.js";
+import type { AssetProgress } from "./asset.js";
 
-/** @augments {Asset<FontFace>} */
-class FontAsset extends Asset {
-  /** @type {string} */
-  url;
+class FontAsset extends Asset<FontFace> {
+  readonly url: string;
 
-  /** @param {string} url */
-  constructor(url) {
+  constructor(url: string) {
     super();
     this.url = url;
   }
 
-  /**
-   * @param {import("./asset.js").onProgressCallback} onProgress
-   * @returns {Promise<FontFace>}
-   */
-  async load(onProgress = () => {}) {
+  override async load(onProgress?: AssetProgress): Promise<FontFace> {
     const blob = await download(this.url, onProgress);
     const url = URL.createObjectURL(blob);
 
-    /** @type {FontFace} */
-    let font;
+    let font: FontFace;
 
     try {
       font = new FontFace("m5x7", `url(${url})`);

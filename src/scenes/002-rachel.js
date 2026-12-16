@@ -1,10 +1,10 @@
 import DialogScene from "../dialogScene.js";
 import Vec2 from "../vec2.js";
 
-/** @import AssetStore from "../assets/store.js"; */
+/** @import { PlayerSpriteAssets } from "../player.js"; */
 
 /**
- * @param {AssetStore} assetStore
+ * @param {PlayerSpriteAssets} assetStore
  * @param {() => void} [onComplete]
  * @returns {DialogScene}
  */
@@ -14,9 +14,7 @@ function scene002Rachel(assetStore, onComplete) {
       {
         name: "Bam",
         sprite: {
-          image: /** @type {HTMLImageElement} */ (
-            assetStore.get("playerSprite")
-          ),
+          image: assetStore.get("playerSprite"),
           start: new Vec2(40, 40),
           size: new Vec2(20, 20),
         },
@@ -24,9 +22,7 @@ function scene002Rachel(assetStore, onComplete) {
       {
         name: "Rachel",
         sprite: {
-          image: /** @type {HTMLImageElement} */ (
-            assetStore.get("playerSprite")
-          ),
+          image: assetStore.get("playerSprite"),
           start: new Vec2(40, 40),
           size: new Vec2(20, 20),
         },

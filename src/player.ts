@@ -1,9 +1,15 @@
 import Sprite from "./sprite.js";
 import { defineSpriteClips } from "./spriteClips.js";
 import Vec2 from "./vec2.js";
+import type { PlaybackHooks } from "./animation.js";
+import type { AssetReader } from "./assets/store.js";
 
-/** @import AssetStore from "./assets/store.js"; */
-/** @import { PlaybackHooks } from "./animation.js"; */
+export type PlayerSpriteAssets = AssetReader<{ playerSprite: HTMLImageElement }>;
+
+enum PlayerState {
+  Idle = "idle",
+  Walking = "walking",
+}
 
 const playerClips = defineSpriteClips({
   idle: { row: 0, frameCount: 6, frameSeconds: 0.1, loop: true },
@@ -17,21 +23,16 @@ const playerClips = defineSpriteClips({
 });
 
 class Player {
-  /** @type {Sprite<keyof typeof playerClips>} */
-  sprite;
-  /** @type {Vec2} */
-  position;
+  readonly sprite: Sprite<keyof typeof playerClips>;
+  readonly position: Vec2;
 
   static speed = 200;
 
-  /** @type {"idle" | "walking"} */
-  state = "idle";
+  state = PlayerState.Idle;
 
-  /** @type {"left" | "right"} */
-  facing = "right";
+  facing: "left" | "right" = "right";
 
-  /** @type {Set<string>} */
-  pressedKeys = new Set();
+  readonly pressedKeys = new Set<string>();
 
   static spriteSize = new Vec2(400, 400);
   static hitbox = {
@@ -42,25 +43,20 @@ class Player {
   };
   static center = Player.hitbox.from.add(Player.hitbox.to).scale(0.5);
   static feet = new Vec2(this.center.x, this.center.y + 35);
-  /**
-   * @param {AssetStore} assetStore
-   * @param {Readonly<Pick<Vec2, "x" | "y">>} [spawn]
-   */
-  constructor(assetStore, spawn) {
+  constructor(assetStore: PlayerSpriteAssets, spawn?: Readonly<Pick<Vec2, "x" | "y">>) {
     this.position = new Vec2(spawn?.x ?? 0, spawn?.y ?? 0);
     this.sprite = new Sprite(
-      /** @type {HTMLImageElement} */ (assetStore.get("playerSprite")),
+      assetStore.get("playerSprite"),
       new Vec2(100, 100),
       playerClips,
       "idle",
     );
   }
 
-  /** @param {number} dt */
-  update(dt) {
+  update(dt: number): void {
     this.sprite.update(dt);
     const velocity =
-      this.state === "idle"
+      this.state === PlayerState.Idle
         ? 0
         : this.facing === "left"
           ? -Player.speed
@@ -68,8 +64,7 @@ class Player {
     this.position.x += velocity * dt;
   }
 
-  /** @param {CanvasRenderingContext2D} ctx */
-  render(ctx) {
+  render(ctx: CanvasRenderingContext2D): void {
     this.sprite.render(
       ctx,
       this.position,
@@ -79,8 +74,7 @@ class Player {
     // this.debugRender(ctx);
   }
 
-  /** @param {CanvasRenderingContext2D} ctx */
-  debugRender(ctx) {
+  debugRender(ctx: CanvasRenderingContext2D): void {
     ctx.save();
     ctx.translate(this.position.x, this.position.y);
     ctx.strokeStyle = "red";
@@ -101,41 +95,32 @@ class Player {
     ctx.restore();
   }
 
-  /**
-   * @param {keyof typeof playerClips} name
-   * @param {PlaybackHooks} [options]
-   */
-  playOnce(name, options) {
+  playOnce(name: keyof typeof playerClips, options?: PlaybackHooks): void {
     this.sprite.playOnce(name, options);
   }
 
-  updateMovement() {
-    if (this.state !== "idle" && this.state !== "walking") return;
+  updateMovement(): void {
+    if (this.state !== PlayerState.Idle && this.state !== PlayerState.Walking) return;
 
     const key = [...this.pressedKeys].at(-1);
 
     if (!key) {
-      this.state = "idle";
+      this.state = PlayerState.Idle;
       this.sprite.play("idle");
       return;
     }
 
-    this.state = "walking";
+    this.state = PlayerState.Walking;
     this.sprite.play("walk");
     this.facing = key === "a" || key === "ArrowLeft" ? "left" : "right";
   }
 
-  /** @param {string} key */
-  keyUp(key) {
+  keyUp(key: string): void {
     if (!this.pressedKeys.delete(key)) return;
     this.updateMovement();
   }
 
-  /**
-   * @param {string} key
-   * @returns {boolean}
-   */
-  keyDown(key) {
+  keyDown(key: string): boolean {
     if (!["a", "d", "ArrowLeft", "ArrowRight"].includes(key)) return false;
     if (this.pressedKeys.has(key)) return true;
 

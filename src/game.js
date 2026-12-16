@@ -9,14 +9,15 @@ import Scene005HeadonsFloor from "./scenes/005-headons-floor.js";
 
 /** @returns {import("./sceneManager.js").SceneRegistry} */
 function createScenes() {
-  const assets = new AssetStore();
-  assets.add("playerSprite", new ImageAsset("assets/sprites/player.png"));
-  assets.add("font", new FontAsset("assets/fonts/m5x7.ttf"));
+  const assets = new AssetStore({
+    playerSprite: new ImageAsset("assets/sprites/player.png"),
+    font: new FontAsset("assets/fonts/m5x7.ttf"),
+  });
 
   return {
     loading: {
       create: (exit) => assets.loadInBackground(
-        (loaded) => document.fonts.add(/** @type {FontFace} */ (loaded.font)),
+        (loaded) => document.fonts.add(loaded.font),
         exit("ready"),
       ),
       exits: { ready: { to: "opening" } },

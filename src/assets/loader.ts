@@ -1,60 +1,46 @@
 import Scene from "../scene.js";
+import type Camera from "../camera.js";
+import type { RenderViewport } from "../renderer.js";
+import type Vec2 from "../vec2.js";
+import type { AssetManifest, AssetProgress, LoadedAssets } from "./asset.js";
 
-/** @import Asset from "./asset.js"; */
-/** @import Vec2 from "../vec2.js"; */
-/** @import Camera from "../camera.js"; */
-/** @import { RenderViewport } from "../renderer.js"; */
-
-/** @template {Record<string, Asset<unknown>>} T */
-class Loader extends Scene {
-  /** @type {Scene["layers"]} */
-  layers = [
+class Loader<Manifest extends AssetManifest> extends Scene {
+  readonly #assets: Manifest;
+  override readonly layers: Scene["layers"] = [
     { id: "loading", space: "screen", draw: (viewport, ctx) => this.#drawProgress(viewport, ctx) },
   ];
 
-  /** @type {Record<string, { loaded: number, total: number, }>} */
-  progress = {};
+  readonly progress: Record<string, { loaded: number; total: number }> = Object.create(null);
   progressPercentage = 0;
   maxSpeed = 3;
   isDone = false;
-  /** @type {(() => void) | undefined} */
-  #onReady;
+  #onReady?: () => void;
 
-  /**
-   * @param {T} assets
-   * @param {() => void} [onReady]
-   */
-  constructor(assets, onReady) {
+  constructor(assets: Manifest, onReady?: () => void) {
     super();
-    this.assets = assets;
+    this.#assets = assets;
     this.#onReady = onReady;
   }
 
-  /** @returns {Promise<{ [K in keyof T]: T[K] extends Asset<infer V> ? V: never }>} */
-  async load() {
-    /**
-     * @param {string} key
-     * @returns {import("./asset.js").onProgressCallback}
-     */
-    const mkOnProgress = (key) => (loaded, total) => {
+  async load(onLoaded?: (assets: LoadedAssets<Manifest>) => void): Promise<LoadedAssets<Manifest>> {
+    const mkOnProgress = (key: string): AssetProgress => (loaded, total) => {
       this.progress[key] = { loaded, total };
     };
     const entries = await Promise.all(
-      Object.entries(this.assets).map(async ([key, asset]) => [
+      Object.entries(this.#assets).map(async ([key, asset]) => [
         key,
         await asset.load(mkOnProgress(key)),
       ]),
     );
 
+    // Each manifest key is paired with the result of that asset's load method.
+    const loaded = Object.fromEntries(entries) as LoadedAssets<Manifest>;
+    onLoaded?.(loaded);
     this.isDone = true;
-    return Object.fromEntries(entries);
+    return loaded;
   }
 
-  /**
-   * @param {number} dt
-   * @param {Camera} _camera
-   */
-  update(dt, _camera) {
+  override update(dt: number, _camera: Camera): void {
     const values = Object.values(this.progress);
 
     const { total, loaded } = values.reduce(
@@ -79,11 +65,7 @@ class Loader extends Scene {
     }
   }
 
-  /**
-   * @param {RenderViewport} viewport
-   * @param {CanvasRenderingContext2D} ctx
-   */
-  #drawProgress(viewport, ctx) {
+  #drawProgress(viewport: RenderViewport, ctx: CanvasRenderingContext2D): void {
     const { width, height } = viewport;
     ctx.fillStyle = "black";
     ctx.fillRect(-width / 2, -height / 2, width, height);
@@ -112,20 +94,11 @@ class Loader extends Scene {
     }
   }
 
-  /**
-   * @param {Vec2} _pos
-   * @param {boolean} _left
-   */
-  onClick(_pos, _left) {}
+  override onClick(_pos: Vec2, _left: boolean): void {}
 
-  /** @param {string} _key */
-  keyUp(_key) {}
+  override keyUp(_key: string): void {}
 
-  /**
-   * @param {string} _key
-   * @returns {boolean}
-   */
-  keyDown(_key) {
+  override keyDown(_key: string): boolean {
     return false;
   }
 }

@@ -1,26 +1,19 @@
 import Asset, { download } from "./asset.js";
+import type { AssetProgress } from "./asset.js";
 
-/** @augments {Asset<HTMLImageElement>} */
-class ImageAsset extends Asset {
-  /** @type {string} */
-  url;
+class ImageAsset extends Asset<HTMLImageElement> {
+  readonly url: string;
 
-  /** @param {string} url */
-  constructor(url) {
+  constructor(url: string) {
     super();
     this.url = url;
   }
 
-  /**
-   * @param {import("./asset.js").onProgressCallback} onProgress
-   * @returns {Promise<HTMLImageElement>}
-   */
-  async load(onProgress = () => {}) {
+  override async load(onProgress?: AssetProgress): Promise<HTMLImageElement> {
     const blob = await download(this.url, onProgress);
     const url = URL.createObjectURL(blob);
 
-    /** @type {HTMLImageElement} */
-    let image;
+    let image: HTMLImageElement;
 
     try {
       image = new Image();

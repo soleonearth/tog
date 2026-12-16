@@ -12,7 +12,8 @@ const { default: Engine } = await server.ssrLoadModule("/src/engine.ts");
 const { default: Scene } = await server.ssrLoadModule("/src/scene.ts");
 const { default: SceneManager } = await server.ssrLoadModule("/src/sceneManager.ts");
 const { default: createScenes } = await server.ssrLoadModule("/src/game.js");
-const { default: Loader } = await server.ssrLoadModule("/src/assets/loader.js");
+const { default: Loader } = await server.ssrLoadModule("/src/assets/loader.ts");
+const { default: AssetStore } = await server.ssrLoadModule("/src/assets/store.ts");
 const { default: TowerApproach } = await server.ssrLoadModule("/src/scenes/003-into-the-tower.js");
 const { default: HeadonsFloor } = await server.ssrLoadModule("/src/scenes/005-headons-floor.js");
 
@@ -366,4 +367,32 @@ test("boot can take its ready exit with no content length or initial elapsed tim
   loader.update(0.5, null);
   assert.equal(readyCalls, 1);
   assert.equal(loader.progressPercentage, 1);
+});
+
+test("boot publishes loaded assets and registers the font before signaling readiness", async () => {
+  const font = {};
+  const sprite = {};
+  const store = new AssetStore({
+    font: { load: async () => font },
+    playerSprite: { load: async () => sprite },
+  });
+  assert.throws(() => store.get("playerSprite"), /not ready/);
+  assert.throws(() => store.get("missing"), /Unknown asset/);
+
+  const events = [];
+  let registered;
+  const registration = new Promise((resolve) => { registered = resolve; });
+  const loader = store.loadInBackground((loaded) => {
+    assert.equal(store.get("font"), loaded.font);
+    assert.equal(loaded.font, font);
+    events.push("font registered");
+    registered();
+  }, () => { events.push("ready"); });
+  loader.update(0, null);
+  assert.deepEqual(events, []);
+
+  await registration;
+  loader.update(0, null);
+  assert.deepEqual(events, ["font registered", "ready"]);
+  assert.equal(store.get("playerSprite"), sprite);
 });
