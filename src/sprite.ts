@@ -1,33 +1,28 @@
 import { AnimationPlayback } from "./animation.js";
+import type { PlaybackHooks, PlaybackOptions } from "./animation.js";
+import type { SpriteClip, SpriteFrame } from "./spriteClips.js";
+import type Vec2 from "./vec2.js";
 
-/** @import Vec2 from "./vec2.js"; */
-/** @import { PlaybackHooks, PlaybackOptions } from "./animation.js"; */
-/** @import { SpriteClip, SpriteFrame } from "./spriteClips.js"; */
+class Sprite<Name extends string> {
+  readonly image: HTMLImageElement;
+  readonly frameSize: Vec2;
+  readonly #clips: Readonly<Record<Name, SpriteClip>>;
+  #baseName: Name;
+  #base: AnimationPlayback<SpriteFrame | null>;
+  #oneShot: AnimationPlayback<SpriteFrame | null> | null = null;
 
-/** @template {string} Name */
-class Sprite {
-  /** @type {Readonly<Record<Name, SpriteClip>>} */
-  #clips;
-  /** @type {Name} */
-  #baseName;
-  /** @type {AnimationPlayback<SpriteFrame | null>} */
-  #base;
-  /** @type {AnimationPlayback<SpriteFrame | null> | null} */
-  #oneShot = null;
-
-  /**
-   * @param {HTMLImageElement} image
-   * @param {Vec2} frameSize
-   * @param {Readonly<Record<Name, SpriteClip>>} clips
-   * @param {NoInfer<Name>} initialClip
-   */
-  constructor(image, frameSize, clips, initialClip) {
+  constructor(
+    image: HTMLImageElement,
+    frameSize: Vec2,
+    clips: Readonly<Record<Name, SpriteClip>>,
+    initialClip: NoInfer<Name>,
+  ) {
     if (!Number.isInteger(frameSize.x) || frameSize.x <= 0 || !Number.isInteger(frameSize.y) || frameSize.y <= 0) {
       throw new Error("Invalid sprite frame size");
     }
     const width = image.naturalWidth || image.width;
     const height = image.naturalHeight || image.height;
-    for (const name of /** @type {Name[]} */ (Object.keys(clips))) {
+    for (const name of Object.keys(clips) as Name[]) {
       const { rows, columns } = clips[name];
       if (columns * frameSize.x > width || rows * frameSize.y > height) {
         throw new Error(`Sprite clip "${name}" extends beyond the atlas`);
@@ -41,8 +36,7 @@ class Sprite {
     this.#base = new AnimationPlayback(this.#getClip(initialClip));
   }
 
-  /** @param {number} dt */
-  update(dt) {
+  update(dt: number): void {
     if (this.#oneShot) {
       dt = this.#oneShot.update(dt);
       if (this.#oneShot) return;
@@ -51,13 +45,7 @@ class Sprite {
     this.#base.update(dt);
   }
 
-  /**
-   * @param {CanvasRenderingContext2D} ctx
-   * @param {Vec2} pos
-   * @param {Vec2} size
-   * @param {boolean} [flip]
-   */
-  render(ctx, pos, size, flip = false) {
+  render(ctx: CanvasRenderingContext2D, pos: Vec2, size: Vec2, flip = false): void {
     const frame = (this.#oneShot ?? this.#base).value;
     if (!frame) return;
 
@@ -81,10 +69,8 @@ class Sprite {
 
   /**
    * Repeating the current name leaves its playhead where it is.
-   * @param {Name} name
-   * @param {PlaybackOptions} [options]
    */
-  play(name, options) {
+  play(name: Name, options?: PlaybackOptions): void {
     if (name === this.#baseName) return;
 
     const next = new AnimationPlayback(this.#getClip(name), options);
@@ -95,10 +81,8 @@ class Sprite {
 
   /**
    * A one-shot pauses the base playhead. The completion callback can start another clip.
-   * @param {Name} name
-   * @param {PlaybackHooks} [options]
    */
-  playOnce(name, options) {
+  playOnce(name: Name, options?: PlaybackHooks): void {
     if (this.#oneShot) return;
 
     this.#oneShot = new AnimationPlayback(this.#getClip(name), {
@@ -111,11 +95,7 @@ class Sprite {
     });
   }
 
-  /**
-   * @param {Name} name
-   * @returns {SpriteClip["clip"]}
-   */
-  #getClip(name) {
+  #getClip(name: Name): SpriteClip["clip"] {
     if (!Object.hasOwn(this.#clips, name)) throw new Error(`Unknown sprite clip "${name}"`);
     return this.#clips[name].clip;
   }

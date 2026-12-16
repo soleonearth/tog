@@ -1,26 +1,22 @@
 import { defineClip } from "./animation.js";
+import type { AnimationClip, ClipOptions } from "./animation.js";
 
-/** @import { AnimationClip, ClipOptions } from "./animation.js"; */
+export type SpriteFrame = Readonly<{ row: number; column: number }>;
+export type SpriteClip = Readonly<{
+  clip: AnimationClip<SpriteFrame | null>;
+  rows: number;
+  columns: number;
+}>;
+export type SpriteClipDefinition = ClipOptions & { row: number; frameSeconds: number } & (
+  { frameCount: number; startColumn?: number } | { frames: readonly (number | null)[] }
+);
 
-/** @typedef {Readonly<{ row: number; column: number }>} SpriteFrame */
-/** @typedef {Readonly<{ clip: AnimationClip<SpriteFrame | null>; rows: number; columns: number }>} SpriteClip */
-/**
- * @typedef {ClipOptions & { row: number; frameSeconds: number } & (
- *   { frameCount: number; startColumn?: number } | { frames: readonly (number | null)[] }
- * )} SpriteClipDefinition
- */
-
-/**
- * Define a named collection once and share it across sprites. Explicit frame lists
- * allow repeated, reordered, or transparent (null) cells within the row.
- * @template {string} Name
- * @param {Record<Name, SpriteClipDefinition>} definitions
- * @returns {Readonly<Record<Name, SpriteClip>>}
- */
-export function defineSpriteClips(definitions) {
-  const names = /** @type {Name[]} */ (Object.keys(definitions));
-  /** @type {[Name, SpriteClip][]} */
-  const entries = names.map((name) => {
+/** Share named clips across sprites. Use null for an explicitly transparent frame. */
+export function defineSpriteClips<Name extends string>(
+  definitions: Record<Name, SpriteClipDefinition>,
+): Readonly<Record<Name, SpriteClip>> {
+  const names = Object.keys(definitions) as Name[];
+  const entries = names.map<[Name, SpriteClip]>((name) => {
     const definition = definitions[name];
     const { row, frameSeconds, loop, markers } = definition;
     if (!Number.isInteger(row) || row < 0 || !Number.isFinite(frameSeconds) || frameSeconds <= 0) {
@@ -50,16 +46,10 @@ export function defineSpriteClips(definitions) {
     return [name, Object.freeze({ clip, columns, rows: columns > 0 ? row + 1 : 0 })];
   });
 
-  return /** @type {Readonly<Record<Name, SpriteClip>>} */ (Object.freeze(Object.fromEntries(entries)));
+  return Object.freeze(Object.fromEntries(entries)) as Readonly<Record<Name, SpriteClip>>;
 }
 
-/**
- * @param {string} name
- * @param {number} count
- * @param {number} start
- * @returns {number[]}
- */
-function consecutiveColumns(name, count, start) {
+function consecutiveColumns(name: string, count: number, start: number): number[] {
   if (!Number.isInteger(count) || count <= 0 || !Number.isInteger(start) || start < 0) {
     throw new Error(`Invalid frame range in sprite clip "${name}"`);
   }

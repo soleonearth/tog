@@ -1,38 +1,24 @@
-/**
- * @template T
- * @typedef {Readonly<{ time: number; value: T }>} Keyframe
- */
-/**
- * @template T
- * @typedef {(a: T, b: T, t: number) => T} Interpolator
- */
-/** @typedef {Readonly<{ time: number; name: string }>} AnimationMarker */
-/** @typedef {{ loop?: boolean; markers?: readonly AnimationMarker[] }} ClipOptions */
-/**
- * @template T
- * @typedef {Readonly<{
- *   duration: number;
- *   loop: boolean;
- *   markers: readonly AnimationMarker[];
- *   sample: (time: number) => T;
- * }>} AnimationClip
- */
-/**
- * @typedef {{
- *   onMarker?: (name: string) => void;
- *   onComplete?: () => void;
- * }} PlaybackHooks
- */
-/** @typedef {PlaybackHooks & { loop?: boolean }} PlaybackOptions */
+export type Keyframe<T> = Readonly<{ time: number; value: T }>;
+export type Interpolator<T> = (a: T, b: T, t: number) => T;
+export type AnimationMarker = Readonly<{ time: number; name: string }>;
+export type ClipOptions = { loop?: boolean; markers?: readonly AnimationMarker[] };
+export type AnimationClip<T> = Readonly<{
+  duration: number;
+  loop: boolean;
+  markers: readonly AnimationMarker[];
+  sample: (time: number) => T;
+}>;
+export type PlaybackHooks = {
+  onMarker?: (name: string) => void;
+  onComplete?: () => void;
+};
+export type PlaybackOptions = PlaybackHooks & { loop?: boolean };
 
-/**
- * @template T
- * @param {number} duration
- * @param {(time: number) => T} sample
- * @param {ClipOptions} [options]
- * @returns {AnimationClip<T>}
- */
-export function defineClip(duration, sample, { loop = false, markers = [] } = {}) {
+export function defineClip<T>(
+  duration: number,
+  sample: (time: number) => T,
+  { loop = false, markers = [] }: ClipOptions = {},
+): AnimationClip<T> {
   if (!Number.isFinite(duration) || duration < 0 || (loop && duration === 0)) {
     throw new Error("Invalid animation duration");
   }
@@ -48,14 +34,11 @@ export function defineClip(duration, sample, { loop = false, markers = [] } = {}
   return Object.freeze({ duration, loop, markers: Object.freeze(sorted), sample });
 }
 
-/**
- * @template T
- * @param {readonly Keyframe<T>[]} keyframes
- * @param {Interpolator<T>} interpolate
- * @param {ClipOptions} [options]
- * @returns {AnimationClip<T>}
- */
-export function keyframeClip(keyframes, interpolate, options) {
+export function keyframeClip<T>(
+  keyframes: readonly Keyframe<T>[],
+  interpolate: Interpolator<T>,
+  options?: ClipOptions,
+): AnimationClip<T> {
   if (keyframes.length === 0) {
     throw new Error("Animation requires at least one keyframe");
   }
@@ -84,15 +67,11 @@ export function keyframeClip(keyframes, interpolate, options) {
   }, options);
 }
 
-/** @template T */
-export class AnimationPlayback {
-  /** @type {AnimationClip<T>} */
-  #clip;
-  /** @type {PlaybackOptions["onMarker"]} */
-  #onMarker;
-  /** @type {PlaybackOptions["onComplete"]} */
-  #onComplete;
-  #loop;
+export class AnimationPlayback<T> {
+  readonly #clip: AnimationClip<T>;
+  readonly #onMarker: PlaybackHooks["onMarker"];
+  readonly #onComplete: PlaybackHooks["onComplete"];
+  readonly #loop: boolean;
   #time = 0;
   #started = false;
   #finished = false;
@@ -100,11 +79,10 @@ export class AnimationPlayback {
 
   paused = false;
 
-  /**
-   * @param {AnimationClip<T>} clip
-   * @param {PlaybackOptions} [options]
-   */
-  constructor(clip, { loop = clip.loop, onMarker, onComplete } = {}) {
+  constructor(
+    clip: AnimationClip<T>,
+    { loop = clip.loop, onMarker, onComplete }: PlaybackOptions = {},
+  ) {
     if (loop && clip.duration === 0) throw new Error("A looping clip needs a positive duration");
     this.#clip = clip;
     this.#loop = loop;
@@ -122,10 +100,8 @@ export class AnimationPlayback {
 
   /**
    * The first update emits time-zero markers, even when dt is zero.
-   * @param {number} dt
-   * @returns {number} Time left over after a one-shot finishes.
    */
-  update(dt) {
+  update(dt: number): number {
     if (!Number.isFinite(dt) || dt < 0) throw new Error("Invalid animation delta");
     if (this.paused || this.#cancelled) return 0;
     if (this.#finished) return dt;
@@ -154,9 +130,8 @@ export class AnimationPlayback {
 
   /**
    * Seek silently. A loop treats its endpoint as the start of the next cycle.
-   * @param {number} time
    */
-  seek(time) {
+  seek(time: number): void {
     if (!Number.isFinite(time)) throw new Error("Invalid animation time");
     const duration = this.#clip.duration;
     const clamped = Math.max(0, Math.min(time, duration));
@@ -169,8 +144,7 @@ export class AnimationPlayback {
     this.#cancelled = true;
   }
 
-  /** @param {number} dt */
-  #advanceLoop(dt) {
+  #advanceLoop(dt: number): void {
     const { duration, markers } = this.#clip;
     if (!this.#onMarker || markers.length === 0) {
       this.#time = (this.#time + dt) % duration;
@@ -191,11 +165,7 @@ export class AnimationPlayback {
     this.#emitMarkers(previous, this.#time);
   }
 
-  /**
-   * @param {number} from
-   * @param {number} to
-   */
-  #emitMarkers(from, to) {
+  #emitMarkers(from: number, to: number): void {
     if (!this.#onMarker) return;
     for (const { time, name } of this.#clip.markers) {
       if (this.#cancelled || time > to) break;
@@ -204,12 +174,6 @@ export class AnimationPlayback {
   }
 }
 
-/**
- * @param {number} a
- * @param {number} b
- * @param {number} t
- * @returns {number}
- */
-export function lerp(a, b, t) {
+export function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }

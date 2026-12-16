@@ -1,12 +1,11 @@
 import { AnimationPlayback, keyframeClip, lerp } from "./animation.js";
+import type { Interpolator } from "./animation.js";
 
 class Tween {
-  #initial;
-  /** @type {AnimationPlayback<number> | undefined} */
-  #playback;
+  readonly #initial: number;
+  #playback?: AnimationPlayback<number>;
 
-  /** @param {number} initial */
-  constructor(initial) {
+  constructor(initial: number) {
     if (!Number.isFinite(initial)) throw new Error("Invalid tween value");
     this.#initial = initial;
   }
@@ -21,23 +20,18 @@ class Tween {
 
   /**
    * Retarget from the value currently being displayed.
-   * @param {number} value
-   * @param {number} duration
-   * @param {(progress: number) => number} [ease]
    */
-  tweenTo(value, duration, ease) {
+  tweenTo(value: number, duration: number, ease?: (progress: number) => number): void {
     if (!Number.isFinite(value)) throw new Error("Invalid tween value");
     const frames = duration === 0
       ? [{ time: 0, value }]
       : [{ time: 0, value: this.value }, { time: duration, value }];
-    /** @type {import("./animation.js").Interpolator<number>} */
-    const interpolate = ease ? (a, b, t) => lerp(a, b, ease(t)) : lerp;
+    const interpolate: Interpolator<number> = ease ? (a, b, t) => lerp(a, b, ease(t)) : lerp;
     this.#playback = new AnimationPlayback(keyframeClip(frames, interpolate));
     this.#playback.update(0);
   }
 
-  /** @param {number} dt */
-  update(dt) {
+  update(dt: number): void {
     this.#playback?.update(dt);
   }
 }

@@ -8,11 +8,11 @@ const server = await createServer({
 });
 after(() => server.close());
 
-const { AnimationPlayback, keyframeClip, lerp } = await server.ssrLoadModule("/src/animation.js");
-const { defineSpriteClips } = await server.ssrLoadModule("/src/spriteClips.js");
-const { default: Sprite } = await server.ssrLoadModule("/src/sprite.js");
-const { default: Camera } = await server.ssrLoadModule("/src/camera.js");
-const { default: Tween } = await server.ssrLoadModule("/src/tween.js");
+const { AnimationPlayback, keyframeClip, lerp } = await server.ssrLoadModule("/src/animation.ts");
+const { defineSpriteClips } = await server.ssrLoadModule("/src/spriteClips.ts");
+const { default: Sprite } = await server.ssrLoadModule("/src/sprite.ts");
+const { default: Camera } = await server.ssrLoadModule("/src/camera.ts");
+const { default: Tween } = await server.ssrLoadModule("/src/tween.ts");
 const { default: TowerApproach } = await server.ssrLoadModule("/src/scenes/003-into-the-tower.js");
 
 test("keyframe definitions can be reused with independent playheads", () => {
