@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
+import { setImmediate as flushLoads } from "node:timers/promises";
 import { createServer } from "vite";
 
 const server = await createServer({
@@ -11,8 +12,7 @@ after(() => server.close());
 const { default: Engine } = await server.ssrLoadModule("/src/engine.ts");
 const { default: Scene } = await server.ssrLoadModule("/src/scene.ts");
 const { default: SceneManager } = await server.ssrLoadModule("/src/sceneManager.ts");
-const { default: createScenes } = await server.ssrLoadModule("/src/game.ts");
-const { default: Loader } = await server.ssrLoadModule("/src/assets/loader.ts");
+const { default: createGame } = await server.ssrLoadModule("/src/game.ts");
 const { default: AssetStore } = await server.ssrLoadModule("/src/assets/store.ts");
 const { default: TowerApproach } = await server.ssrLoadModule("/src/scenes/003-into-the-tower.ts");
 const { default: HeadonsFloor } = await server.ssrLoadModule("/src/scenes/005-headons-floor.ts");
@@ -124,12 +124,13 @@ test("exit callbacks queue the first request and expire when their scene visit e
   scenes.update(0.01);
   assert.equal(scenes.active.id, "upper");
 
-  const registry = createScenes();
-  const read = new SceneManager(registry, "opening").active.scene;
+  const { scenes: registry } = createGame();
+  const createOpening = () => registry.opening.create(() => () => {}, {});
+  const read = createOpening();
   read.onClick(null, true);
   read.onClick(null, true);
   assert.equal(read.playback.index, 1);
-  assert.equal(new SceneManager(registry, "opening").active.scene.playback.index, 0);
+  assert.equal(createOpening().playback.index, 0);
 });
 
 test("a story choice branches on shared progress and returns through named spawns", () => {
@@ -246,16 +247,19 @@ test("a fade hands off at full cover, freezes updates, and consumes transition i
       second: { create: () => new TestScene("second", events) },
     }, "first");
 
-    function key(type, repeat = false) {
+    function key(type, repeat = false, name = "Enter") {
       const event = new Event(type, { cancelable: true });
-      Object.assign(event, { key: "Enter", code: "Enter", repeat });
+      Object.assign(event, { key: name, code: name, repeat });
       document.dispatchEvent(event);
       return event.defaultPrevented;
     }
 
     assert.equal(key("keydown"), true);
+    assert.equal(key("keydown", false, "ArrowRight"), true);
     engine.loop(0.01);
     assert.equal(engine.scenes.inputScene, null);
+    assert.equal(key("keyup", false, "ArrowRight"), true);
+    assert.ok(events.some(([id, event, name]) => id === "first" && event === "keyup" && name === "ArrowRight"));
     const click = Object.assign(new Event("click"), { clientX: 20, clientY: 40 });
     canvas.dispatchEvent(click);
 
@@ -352,47 +356,125 @@ test("a failed factory leaves the outgoing scene active", () => {
   assert.deepEqual(events, [["source", "enter"], ["source", "update", 0.01]]);
 });
 
-test("boot can take its ready exit with no content length or initial elapsed time", async () => {
-  let readyCalls = 0;
-  const loader = new Loader({
-    image: { load: async (onProgress) => { onProgress(10, 0); return {}; } },
-  }, () => { readyCalls++; });
+test("boot loads only the first scene's assets and retries before activating it", async () => {
+  const events = [];
+  const attempts = [];
+  const font = Promise.withResolvers();
+  const store = new AssetStore({
+    font: { load: (report) => {
+      attempts.push("font");
+      report(10, 0);
+      if (attempts.length === 1) return Promise.reject(new Error("offline"));
+      return font.promise;
+    } },
+    sprite: { load: async () => { attempts.push("sprite"); return {}; } },
+  });
+  const registry = {
+    opening: { assets: ["font"], create: () => {
+      assert.equal(store.get("font"), "decoded font");
+      return new TestScene("opening", events);
+    } },
+    later: { assets: ["sprite"], create: () => new TestScene("later", events) },
+  };
+  assert.throws(() => new SceneManager({
+    ...registry,
+    unused: { assets: ["missing"], create: () => new TestScene("unused", events) },
+  }, "opening", undefined, store), /Scene "unused" requires unknown asset "missing"/);
+  assert.deepEqual(events, []);
+  const scenes = new SceneManager(registry, "opening", undefined, store);
+  assert.equal(scenes.active, null);
+  scenes.update(0);
+  await flushLoads();
+  assert.deepEqual(attempts, ["font"]);
+  assert.equal(scenes.active, null);
+  scenes.inputScene.keyDown("Enter");
+  await flushLoads();
+  assert.deepEqual(attempts, ["font", "font"]);
 
-  const loading = loader.load();
-  loader.update(0, null);
-  assert.equal(readyCalls, 0);
-  assert.equal(loader.progressPercentage, 0);
-  await loading;
-  loader.update(0.5, null);
-  loader.update(0.5, null);
-  assert.equal(readyCalls, 1);
-  assert.equal(loader.progressPercentage, 1);
+  scenes.update(0);
+  const rectangles = [];
+  scenes.renderView.layers[0].draw({ width: 800, height: 600 }, { fillRect: (...rect) => rectangles.push(rect) });
+  assert.ok(rectangles.every((rect) => rect.every(Number.isFinite)));
+  assert.ok(rectangles.at(-1)[2] > 0, "unknown content length uses an indeterminate bar");
+  font.resolve("decoded font");
+  await flushLoads();
+  assert.equal(scenes.active, null);
+  scenes.update(0.5);
+  assert.equal(scenes.active.id, "opening");
+  assert.deepEqual(events, [["opening", "enter"]]);
 });
 
-test("boot publishes loaded assets and registers the font before signaling readiness", async () => {
-  const font = {};
-  const sprite = {};
+test("a delayed destination cannot enter after cancelling its load", async () => {
+  const events = [];
+  const download = Promise.withResolvers();
+  const store = new AssetStore({ tiles: { load: () => download.promise } });
+  const scenes = new SceneManager({
+    source: {
+      create: (exit) => Object.assign(new TestScene("source", events), { leave: exit("leave") }),
+      exits: { leave: { to: "room", fadeSeconds: 0.5 } },
+    },
+    room: { assets: ["tiles"], create: () => new TestScene("room", events) },
+  }, "source", undefined, store);
+  const outgoing = scenes.active;
+  outgoing.scene.leave();
+  scenes.update(0.01);
+  assert.equal(scenes.inputScene, null);
+  scenes.update(0.25);
+  assert.equal(scenes.renderView.layers[0].id, "loading");
+  assert.equal(scenes.active, outgoing);
+  scenes.inputScene.keyDown("Escape");
+  scenes.update(0);
+  assert.equal(scenes.fadeOpacity, 1);
+  assert.equal(scenes.renderView.layers[0].id, "screen");
+  download.resolve({});
+  await flushLoads();
+  scenes.update(0.25);
+  assert.equal(scenes.active, outgoing);
+  assert.equal(scenes.inputScene, outgoing.scene);
+  assert.equal(events.some(([id, event]) => id === "source" && event === "exit"), false);
+  assert.equal(events.some(([id]) => id === "room"), false);
+
+  outgoing.scene.leave();
+  scenes.update(0);
+  assert.equal(scenes.renderView.layers[0].id, "screen", "cached tiles skip the loading screen");
+  scenes.update(0.25);
+  assert.equal(scenes.active.id, "room");
+});
+
+test("asset requests share transfers and retry only failed keys", async () => {
+  const calls = [];
+  const firstSprite = Promise.withResolvers();
+  let reportSprite;
   const store = new AssetStore({
-    font: { load: async () => font },
-    playerSprite: { load: async () => sprite },
+    font: { load: async () => { calls.push("font"); return "font"; } },
+    sprite: { load: (report) => {
+      calls.push("sprite");
+      reportSprite = report;
+      return calls.filter((key) => key === "sprite").length === 1 ? firstSprite.promise : Promise.resolve("sprite");
+    } },
   });
-  assert.throws(() => store.get("playerSprite"), /not ready/);
+  assert.throws(() => store.get("sprite"), /not ready/);
   assert.throws(() => store.get("missing"), /Unknown asset/);
 
-  const events = [];
-  let registered;
-  const registration = new Promise((resolve) => { registered = resolve; });
-  const loader = store.loadInBackground((loaded) => {
-    assert.equal(store.get("font"), loaded.font);
-    assert.equal(loaded.font, font);
-    events.push("font registered");
-    registered();
-  }, () => { events.push("ready"); });
-  loader.update(0, null);
-  assert.deepEqual(events, []);
+  const firstController = new AbortController();
+  const observed = [];
+  const keepWatching = [];
+  const results = Promise.allSettled([
+    store.load(["font", "sprite"], (progress) => observed.push(progress), firstController.signal),
+    store.load(["sprite"], (progress) => keepWatching.push(progress)),
+  ]);
+  await flushLoads();
+  assert.deepEqual(calls, ["font", "sprite"]);
+  assert.equal(store.get("font"), "font");
+  firstController.abort();
+  reportSprite(20, 60);
+  assert.equal(observed.some(({ name }) => name === "sprite"), false);
+  assert.equal(keepWatching.at(-1).loaded, 20);
+  firstSprite.reject(new Error("offline"));
+  const failed = await results;
+  assert.ok(failed.every((result) => result.status === "rejected" && result.reason.asset === "sprite"));
 
-  await registration;
-  loader.update(0, null);
-  assert.deepEqual(events, ["font registered", "ready"]);
-  assert.equal(store.get("playerSprite"), sprite);
+  await store.load(["font", "sprite"]);
+  assert.deepEqual(calls, ["font", "sprite", "sprite"]);
+  assert.equal(store.get("sprite"), "sprite");
 });

@@ -14,6 +14,7 @@ function download(url: string, onProgress: AssetProgress = () => {}): Promise<Bl
 
     xhr.open("GET", url);
     xhr.responseType = "blob";
+    xhr.timeout = 30_000;
 
     xhr.onprogress = (e) => {
       onProgress(e.loaded, e.total);
@@ -31,6 +32,7 @@ function download(url: string, onProgress: AssetProgress = () => {}): Promise<Bl
 
     xhr.onerror = () => reject(new Error("Download failed"));
     xhr.onabort = () => reject(new Error("Download aborted"));
+    xhr.ontimeout = () => reject(new Error("Download timed out"));
 
     xhr.send();
   });

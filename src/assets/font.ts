@@ -4,7 +4,7 @@ import type { AssetProgress } from "./asset.js";
 class FontAsset extends Asset<FontFace> {
   readonly url: string;
 
-  constructor(url: string) {
+  constructor(url: string, readonly family = "m5x7") {
     super();
     this.url = url;
   }
@@ -16,8 +16,9 @@ class FontAsset extends Asset<FontFace> {
     let font: FontFace;
 
     try {
-      font = new FontFace("m5x7", `url(${url})`);
+      font = new FontFace(this.family, `url(${url})`);
       await font.load();
+      document.fonts.add(font);
     } finally {
       URL.revokeObjectURL(url);
     }

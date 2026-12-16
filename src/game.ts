@@ -9,49 +9,49 @@ import Scene005HeadonsFloor from "./scenes/005-headons-floor.js";
 import type { SceneRegistry } from "./sceneManager.js";
 
 export type GameSceneId =
-  | "loading"
   | "opening"
   | "rachel"
   | "into-the-tower"
   | "headons-intro"
   | "headons-floor";
 
-function createScenes() {
-  const assets = new AssetStore({
+function createGame() {
+  const manifest = {
     playerSprite: new ImageAsset("assets/sprites/player.png"),
     font: new FontAsset("assets/fonts/m5x7.ttf"),
-  });
+  };
+  const assets = new AssetStore(manifest);
 
-  return {
-    loading: {
-      create: (exit) => assets.loadInBackground(
-        (loaded) => document.fonts.add(loaded.font),
-        exit("ready"),
-      ),
-      exits: { ready: { to: "opening" } },
-    },
+  const scenes = {
     opening: {
+      assets: ["font"],
       create: (exit) => scene001OpeningNarration(exit("finished")),
       exits: { finished: { to: "rachel" } },
     },
     rachel: {
+      assets: ["font", "playerSprite"],
       create: (exit) => scene002Rachel(assets, exit("finished")),
       exits: { finished: { to: "into-the-tower", spawn: "entry" } },
     },
     "into-the-tower": {
+      assets: ["font", "playerSprite"],
       create: (exit, { spawn }) => new Scene003IntoTheTower(assets, exit("enter-gate"), spawn),
       spawns: { entry: { x: 0, y: 0 } },
       exits: { "enter-gate": { to: "headons-intro" } },
     },
     "headons-intro": {
+      assets: ["font", "playerSprite"],
       create: (exit) => scene004HeadonsIntro(assets, exit("finished")),
       exits: { finished: { to: "headons-floor", spawn: "entry" } },
     },
     "headons-floor": {
+      assets: ["playerSprite"],
       create: (_exit, { spawn }) => new Scene005HeadonsFloor(assets, spawn),
       spawns: { entry: { x: 0, y: 0 } },
     },
-  } satisfies SceneRegistry<GameSceneId>;
+  } satisfies SceneRegistry<GameSceneId, keyof typeof manifest>;
+
+  return { scenes, assets };
 }
 
-export default createScenes;
+export default createGame;

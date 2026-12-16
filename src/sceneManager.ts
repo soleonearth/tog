@@ -1,6 +1,8 @@
 import Camera from "./camera.js";
+import LoadingScene from "./assets/loader.js";
 import Tween from "./tween.js";
 import Vec2 from "./vec2.js";
+import type { SceneAssets } from "./assets/store.js";
 import type Scene from "./scene.js";
 
 export type SpawnPoint = Readonly<{ x: number; y: number }>;
@@ -15,13 +17,15 @@ export type SceneExit<Id extends string = string> = SceneRoute<Id> | {
   fallback: SceneRoute<Id>;
 };
 export type BindExit = (name: string) => () => void;
-export type SceneDefinition<Id extends string = string> = {
+export type SceneDefinition<Id extends string = string, AssetKey extends string = string> = {
   create: (bindExit: BindExit, entry: SceneEntry) => Scene;
+  assets?: readonly AssetKey[];
   exits?: Readonly<Record<string, SceneExit<Id>>>;
   spawns?: Readonly<Record<string, SpawnPoint>>;
   defaultSpawn?: string;
 };
-export type SceneRegistry<Id extends string = string> = Readonly<Record<Id, SceneDefinition<NoInfer<Id>>>>;
+export type SceneRegistry<Id extends string = string, AssetKey extends string = string> =
+  Readonly<Record<Id, SceneDefinition<NoInfer<Id>, AssetKey>>>;
 
 type ActiveScene<Id extends string> = Readonly<{
   id: Id;
@@ -31,30 +35,42 @@ type ActiveScene<Id extends string> = Readonly<{
   spawn?: SceneSpawn;
 }>;
 
-enum FadePhase {
+enum TransitionPhase {
   Covering = "covering",
   Revealing = "revealing",
 }
 
-type SceneFade<Id extends string> = {
-  destination: ActiveScene<Id>;
+type SceneTransition<Id extends string> = {
+  route: SceneRoute<Id>;
+  destination?: ActiveScene<Id>;
+  loading?: LoadingScene;
   halfDuration: number;
   opacity: Tween;
-  phase: FadePhase;
+  phase: TransitionPhase;
 };
 
-class SceneManager<SceneId extends string = string> {
-  readonly #registry: SceneRegistry<SceneId>;
-  #active: ActiveScene<SceneId>;
+class SceneManager<SceneId extends string = string, AssetKey extends string = string> {
+  readonly #registry: SceneRegistry<SceneId, AssetKey>;
+  readonly #assets?: SceneAssets<AssetKey>;
+  readonly #loadingCamera = new Camera();
+  #active: ActiveScene<SceneId> | null = null;
   #pending: SceneRoute<SceneId> | null = null;
-  #fade: SceneFade<SceneId> | null = null;
+  #transition: SceneTransition<SceneId> | null = null;
 
-  constructor(registry: SceneRegistry<SceneId>, startId: NoInfer<SceneId>, startSpawn?: string) {
+  constructor(
+    registry: SceneRegistry<SceneId, AssetKey>,
+    startId: NoInfer<SceneId>,
+    startSpawn?: string,
+    assets?: SceneAssets<AssetKey>,
+  ) {
     if (!Object.hasOwn(registry, startId)) {
       throw new Error(`Unknown starting scene "${startId}"`);
     }
     for (const id of Object.keys(registry) as SceneId[]) {
       const definition = registry[id];
+      for (const name of definition.assets ?? []) {
+        if (!assets?.has(name)) throw new Error(`Scene "${id}" requires unknown asset "${name}"`);
+      }
       for (const [name, { x, y }] of Object.entries(definition.spawns ?? {})) {
         if (!name.trim() || !Number.isFinite(x) || !Number.isFinite(y)) {
           throw new Error(`Scene "${id}" has an invalid spawn "${name}"`);
@@ -80,8 +96,9 @@ class SceneManager<SceneId extends string = string> {
     }
 
     this.#registry = registry;
-    this.#active = this.#create(startId, startSpawn);
-    this.#active.scene.onEnter();
+    this.#assets = assets;
+    resolveSpawn(registry[startId], startSpawn, "Scene entry", startId);
+    this.#beginTransition({ to: startId, spawn: startSpawn });
   }
 
   get active() {
@@ -89,49 +106,91 @@ class SceneManager<SceneId extends string = string> {
   }
 
   get inputScene() {
-    return this.#pending || this.#fade ? null : this.#active.scene;
+    return this.#visibleLoading ?? (this.#pending || this.#transition ? null : this.#active?.scene ?? null);
+  }
+
+  get renderView() {
+    const loading = this.#visibleLoading;
+    return {
+      layers: loading?.layers ?? this.#active?.scene.layers ?? [],
+      camera: this.#active?.camera ?? this.#loadingCamera,
+      fadeOpacity: this.fadeOpacity,
+    };
   }
 
   get fadeOpacity() {
-    return this.#fade?.opacity.value ?? 0;
+    return this.#visibleLoading ? 0 : this.#transition?.opacity.value ?? 0;
+  }
+
+  get #visibleLoading(): LoadingScene | undefined {
+    const transition = this.#transition;
+    return transition?.opacity.finished ? transition.loading : undefined;
   }
 
   update(dt: number): void {
-    if (this.#fade) {
-      this.#updateFade(dt, this.#fade);
+    if (this.#transition) {
+      this.#updateTransition(dt, this.#transition);
       return;
     }
 
-    const { scene, camera } = this.#active;
-    scene.update(dt, camera);
+    const active = this.#active;
+    if (active) active.scene.update(dt, active.camera);
     const route = this.#pending;
     if (!route) return;
 
     this.#pending = null;
-    const destination = this.#create(route.to, route.spawn);
-    const halfDuration = (route.fadeSeconds ?? 0) / 2;
-    if (halfDuration === 0) {
+    this.#beginTransition(route);
+  }
+
+  #beginTransition(route: SceneRoute<SceneId>): void {
+    const halfDuration = this.#active ? (route.fadeSeconds ?? 0) / 2 : 0;
+    const names = this.#registry[route.to].assets ?? [];
+    const assets = this.#assets;
+    const loading = assets && !assets.isReady(names)
+      ? new LoadingScene((report, signal) => assets.load(names, report, signal), this.#active !== null)
+      : undefined;
+    const destination = loading ? undefined : this.#create(route.to, route.spawn);
+    if (destination && halfDuration === 0) {
       this.#activate(destination);
       return;
     }
 
     const opacity = new Tween(0);
-    opacity.tweenTo(1, halfDuration);
-    this.#fade = { destination, halfDuration, opacity, phase: FadePhase.Covering };
+    if (halfDuration > 0) opacity.tweenTo(1, halfDuration);
+    this.#transition = { route, destination, loading, halfDuration, opacity, phase: TransitionPhase.Covering };
   }
 
-  #updateFade(dt: number, fade: SceneFade<SceneId>): void {
-    fade.opacity.update(dt);
-    if (!fade.opacity.finished) return;
+  #updateTransition(dt: number, transition: SceneTransition<SceneId>): void {
+    transition.opacity.update(dt);
+    transition.loading?.update(dt);
+    if (!transition.opacity.finished) return;
 
-    if (fade.phase === FadePhase.Revealing) {
-      this.#fade = null;
+    if (transition.phase === TransitionPhase.Revealing) {
+      this.#transition = null;
       return;
     }
 
-    fade.phase = FadePhase.Revealing;
-    fade.opacity.tweenTo(0, fade.halfDuration);
-    this.#activate(fade.destination);
+    const { loading, route } = transition;
+    if (loading?.cancelled) {
+      this.#reveal(transition);
+      this.#active?.scene.onTransitionCancelled();
+      return;
+    }
+    if (loading && !loading.ready) return;
+
+    const destination = transition.destination ?? this.#create(route.to, route.spawn);
+    this.#reveal(transition);
+    this.#activate(destination);
+  }
+
+  #reveal(transition: SceneTransition<SceneId>): void {
+    transition.loading = undefined;
+    if (transition.halfDuration === 0) {
+      this.#transition = null;
+      return;
+    }
+    transition.phase = TransitionPhase.Revealing;
+    transition.opacity.tweenTo(0, transition.halfDuration);
   }
 
   #create(id: SceneId, requestedSpawn?: string): ActiveScene<SceneId> {
@@ -151,7 +210,7 @@ class SceneManager<SceneId extends string = string> {
       return () => {
         // A callback belongs to one visit, including when its work finishes asynchronously.
         if (this.#active?.visit !== visit || this.#pending) return;
-        if (this.#fade?.phase === FadePhase.Covering) return;
+        if (this.#transition?.phase === TransitionPhase.Covering) return;
         // Evaluate the first matching branch once, when this visit requests the exit.
         this.#pending = "branches" in exit
           ? exit.branches.find((branch) => branch.when()) ?? exit.fallback
@@ -164,7 +223,7 @@ class SceneManager<SceneId extends string = string> {
   #activate(destination: ActiveScene<SceneId>): void {
     const outgoing = this.#active;
     this.#active = destination;
-    outgoing.scene.onExit();
+    outgoing?.scene.onExit();
     destination.scene.onEnter();
   }
 }

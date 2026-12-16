@@ -156,6 +156,12 @@ test("both scene views reveal before advancing via their normal input methods", 
     scene.update(0.1, null);
     scene.onClick(null, true);
     assert.equal(completions, before + 1);
+
+    scene.onTransitionCancelled();
+    assert.equal(scene.playback.finished, false);
+    assert.equal(scene.playback.ready, true);
+    scene.onClick(null, true);
+    assert.equal(completions, before + 2);
   }
 });
 

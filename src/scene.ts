@@ -16,6 +16,8 @@ abstract class Scene {
 
   onExit(): void {}
 
+  onTransitionCancelled(): void {}
+
   abstract update(dt: number, camera: Camera): void;
 
   abstract onClick(position: Vec2, left: boolean): void;

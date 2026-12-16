@@ -1,106 +1,179 @@
 import Scene from "../scene.js";
-import type Camera from "../camera.js";
 import type { RenderViewport } from "../renderer.js";
 import type Vec2 from "../vec2.js";
-import type { AssetManifest, AssetProgress, LoadedAssets } from "./asset.js";
+import { AssetLoadError } from "./store.js";
+import type { AssetLoadProgress, ReportAssetProgress } from "./store.js";
 
-class Loader<Manifest extends AssetManifest> extends Scene {
-  readonly #assets: Manifest;
+type StartLoad = (report: ReportAssetProgress, signal: AbortSignal) => Promise<void>;
+type LoadStatus = "loading" | "complete" | "failed" | "cancelled";
+
+const retryButtonY = 56;
+const backButtonY = 108;
+const buttonHeight = 40;
+
+class LoadingScene extends Scene {
   override readonly layers: Scene["layers"] = [
-    { id: "loading", space: "screen", draw: (viewport, ctx) => this.#drawProgress(viewport, ctx) },
+    { id: "loading", space: "screen", draw: (viewport, ctx) => this.#draw(viewport, ctx) },
   ];
 
-  readonly progress: Record<string, { loaded: number; total: number }> = Object.create(null);
-  progressPercentage = 0;
-  maxSpeed = 3;
-  isDone = false;
-  #onReady?: () => void;
+  readonly #progress = new Map<string, AssetLoadProgress>();
+  readonly #heldRetryKeys = new Set<string>();
+  #status: LoadStatus = "loading";
+  #attempt?: AbortController;
+  #viewport?: RenderViewport;
+  #percentage = 0;
+  #indeterminate = false;
+  #time = 0;
+  #errorText = "";
 
-  constructor(assets: Manifest, onReady?: () => void) {
+  constructor(
+    private readonly startLoad: StartLoad,
+    private readonly canGoBack: boolean,
+  ) {
     super();
-    this.#assets = assets;
-    this.#onReady = onReady;
+    void this.#start();
   }
 
-  async load(onLoaded?: (assets: LoadedAssets<Manifest>) => void): Promise<LoadedAssets<Manifest>> {
-    const mkOnProgress = (key: string): AssetProgress => (loaded, total) => {
-      this.progress[key] = { loaded, total };
-    };
-    const entries = await Promise.all(
-      Object.entries(this.#assets).map(async ([key, asset]) => [
-        key,
-        await asset.load(mkOnProgress(key)),
-      ]),
-    );
-
-    // Each manifest key is paired with the result of that asset's load method.
-    const loaded = Object.fromEntries(entries) as LoadedAssets<Manifest>;
-    onLoaded?.(loaded);
-    this.isDone = true;
-    return loaded;
+  get ready(): boolean {
+    return this.#status === "complete" && this.#percentage > 0.99;
   }
 
-  override update(dt: number, _camera: Camera): void {
-    const values = Object.values(this.progress);
+  get cancelled(): boolean {
+    return this.#status === "cancelled";
+  }
 
-    const { total, loaded } = values.reduce(
-      (prev, curr) => ({
-        loaded: prev.loaded + curr.loaded,
-        total: prev.total + curr.total,
-      }),
-      { loaded: 0, total: 0 },
-    );
-    const progress = total > 0 ? Math.min(1, loaded / total) : this.progressPercentage;
-    const target = this.isDone ? 1 : progress;
-    if (this.isDone && values.length === 0) {
-      this.progressPercentage = 1;
-    } else {
-      this.progressPercentage = Math.min(target, this.progressPercentage + this.maxSpeed * dt);
-    }
+  async #start(): Promise<void> {
+    this.#attempt?.abort();
+    const attempt = new AbortController();
+    this.#attempt = attempt;
+    this.#status = "loading";
+    this.#progress.clear();
+    this.#percentage = 0;
+    this.#indeterminate = false;
+    this.#time = 0;
 
-    if (this.isDone && this.progressPercentage > 0.99) {
-      const onReady = this.#onReady;
-      this.#onReady = undefined;
-      onReady?.();
+    try {
+      await this.startLoad((progress) => {
+        if (!attempt.signal.aborted) this.#progress.set(progress.name, progress);
+      }, attempt.signal);
+      if (!attempt.signal.aborted) this.#status = "complete";
+    } catch (error) {
+      if (attempt.signal.aborted) return;
+      this.#status = "failed";
+      this.#errorText = error instanceof AssetLoadError
+        ? `Could not load ${error.asset}`
+        : "Could not load scene assets";
     }
   }
 
-  #drawProgress(viewport: RenderViewport, ctx: CanvasRenderingContext2D): void {
+  #goBack(): void {
+    this.#attempt?.abort();
+    this.#status = "cancelled";
+  }
+
+  override update(dt: number): void {
+    if (this.#status !== "loading" && this.#status !== "complete") return;
+    this.#time += dt;
+    let loaded = 0;
+    let total = 0;
+    let unknown = false;
+    for (const progress of this.#progress.values()) {
+      if (progress.total > 0) {
+        loaded += progress.loaded;
+        total += progress.total;
+      } else if (!progress.ready) {
+        unknown = true;
+      }
+    }
+
+    this.#indeterminate = this.#status === "loading" && unknown;
+    if (this.#status === "complete" && this.#progress.size === 0) {
+      this.#percentage = 1;
+      return;
+    }
+
+    const target = this.#status === "complete" ? 1 : total > 0 ? Math.min(1, loaded / total) : this.#percentage;
+    this.#percentage = Math.min(target, this.#percentage + 3 * dt);
+  }
+
+  override onClick(position: Vec2, left: boolean): void {
+    if (!left || !this.#viewport) return;
+    const x = position.x - this.#viewport.width / 2;
+    const y = position.y - this.#viewport.height / 2;
+    if (Math.abs(x) > this.#buttonWidth(this.#viewport.width) / 2) return;
+
+    if (this.#status === "failed" && Math.abs(y - retryButtonY) <= buttonHeight / 2) {
+      void this.#start();
+    } else if (this.canGoBack && Math.abs(y - backButtonY) <= buttonHeight / 2) {
+      this.#goBack();
+    }
+  }
+
+  override keyUp(key: string): void {
+    this.#heldRetryKeys.delete(key);
+  }
+
+  override keyDown(key: string): boolean {
+    if (key === "Escape" && this.canGoBack) {
+      this.#goBack();
+      return true;
+    }
+    if (key !== "Enter" && key !== " ") return false;
+
+    const held = this.#heldRetryKeys.has(key);
+    this.#heldRetryKeys.add(key);
+    if (!held && this.#status === "failed") void this.#start();
+    return true;
+  }
+
+  #draw(viewport: RenderViewport, ctx: CanvasRenderingContext2D): void {
+    this.#viewport = viewport;
     const { width, height } = viewport;
     ctx.fillStyle = "black";
     ctx.fillRect(-width / 2, -height / 2, width, height);
 
-    const progressBarWidth = Math.min(600, width - 80);
-    const progressBarHeight = 40;
+    if (this.#status === "failed") {
+      ctx.fillStyle = "white";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = "32px m5x7, monospace";
+      ctx.fillText(this.#errorText, 0, 0, Math.max(1, width - 32));
+      this.#drawButton(ctx, width, retryButtonY, "Retry [Enter]");
+    } else {
+      const barWidth = Math.max(4, Math.min(600, width - 80));
+      const barHeight = 40;
+      const margin = 2;
+      const innerWidth = barWidth - 2 * margin;
+      let fillX = -barWidth / 2 + margin;
+      let fillWidth = innerWidth * this.#percentage;
+      if (this.#indeterminate) {
+        fillWidth = innerWidth / 4;
+        fillX += (innerWidth - fillWidth) * (this.#time % 1);
+      }
 
-    const margin = 2;
-
-    ctx.fillStyle = "white";
-    ctx.fillRect(
-      -progressBarWidth / 2,
-      -progressBarHeight / 2,
-      progressBarWidth,
-      progressBarHeight,
-    );
-    ctx.fillStyle = "green";
-    ctx.fillRect(
-      -progressBarWidth / 2 + margin,
-      -progressBarHeight / 2 + margin,
-      (progressBarWidth - 2 * margin) * this.progressPercentage,
-      progressBarHeight - 2 * margin,
-    );
-    if (this.progressPercentage > 0.99 && this.isDone) {
-      this.showClickIndicator(viewport, ctx);
+      ctx.fillStyle = "white";
+      ctx.fillRect(-barWidth / 2, -barHeight / 2, barWidth, barHeight);
+      ctx.fillStyle = "green";
+      ctx.fillRect(fillX, -barHeight / 2 + margin, fillWidth, barHeight - 2 * margin);
     }
+
+    if (this.canGoBack) this.#drawButton(ctx, width, backButtonY, "Back [Esc]");
   }
 
-  override onClick(_pos: Vec2, _left: boolean): void {}
+  #buttonWidth(viewportWidth: number): number {
+    return Math.max(4, Math.min(240, viewportWidth - 32));
+  }
 
-  override keyUp(_key: string): void {}
-
-  override keyDown(_key: string): boolean {
-    return false;
+  #drawButton(ctx: CanvasRenderingContext2D, viewportWidth: number, y: number, text: string): void {
+    const width = this.#buttonWidth(viewportWidth);
+    ctx.fillStyle = "#333";
+    ctx.fillRect(-width / 2, y - buttonHeight / 2, width, buttonHeight);
+    ctx.fillStyle = "white";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "24px m5x7, monospace";
+    ctx.fillText(text, 0, y, width);
   }
 }
 
-export default Loader;
+export default LoadingScene;

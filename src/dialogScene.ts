@@ -34,6 +34,10 @@ class NPCDialogScene<Speaker extends string> extends Scene {
     this.playback.update(dt);
   }
 
+  override onTransitionCancelled(): void {
+    this.playback.restoreCompletedPage();
+  }
+
   #drawDialogue(viewport: RenderViewport, ctx: CanvasRenderingContext2D): void {
     const { width, height } = viewport;
     ctx.fillStyle = "black";

@@ -1,6 +1,7 @@
 import Renderer from "./renderer.js";
 import SceneManager from "./sceneManager.js";
 import Vec2 from "./vec2.js";
+import type { SceneAssets } from "./assets/store.js";
 import type Scene from "./scene.js";
 import type { SceneRegistry } from "./sceneManager.js";
 
@@ -10,19 +11,19 @@ type KeyPress = {
   captured: boolean;
 };
 
-class Engine<SceneId extends string = string> {
+class Engine<SceneId extends string = string, AssetKey extends string = string> {
   readonly renderer: Renderer;
-  readonly scenes: SceneManager<SceneId>;
+  readonly scenes: SceneManager<SceneId, AssetKey>;
   readonly #heldKeys = new Map<string, KeyPress>();
 
   constructor(
     canvas: HTMLCanvasElement,
-    scenes: SceneRegistry<SceneId>,
+    scenes: SceneRegistry<SceneId, AssetKey>,
     startId: NoInfer<SceneId>,
-    startSpawn?: string,
+    { spawn, assets }: { spawn?: string; assets?: SceneAssets<AssetKey> } = {},
   ) {
     this.renderer = new Renderer(canvas);
-    this.scenes = new SceneManager(scenes, startId, startSpawn);
+    this.scenes = new SceneManager(scenes, startId, spawn, assets);
     this.attachEventListeners();
   }
 
@@ -39,8 +40,8 @@ class Engine<SceneId extends string = string> {
 
   loop(dt: number): void {
     this.scenes.update(dt);
-    const { scene, camera } = this.scenes.active;
-    this.renderer.render(scene.layers, camera, this.scenes.fadeOpacity);
+    const { layers, camera, fadeOpacity } = this.scenes.renderView;
+    this.renderer.render(layers, camera, fadeOpacity);
   }
 
   attachEventListeners(): void {
@@ -58,8 +59,11 @@ class Engine<SceneId extends string = string> {
       this.#heldKeys.delete(id);
       if (press?.captured) e.preventDefault();
 
-      const scene = this.scenes.inputScene;
-      if (scene && press?.scene === scene) scene.keyUp(press.key);
+      // A frozen scene still needs releases for keys held before a cancellable load.
+      const owner = press?.scene;
+      if (owner && (owner === this.scenes.inputScene || owner === this.scenes.active?.scene)) {
+        owner.keyUp(press.key);
+      }
     });
     document.addEventListener("keydown", (e) => {
       const id = e.code || e.key;

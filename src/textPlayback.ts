@@ -98,7 +98,8 @@ class TextPlayback {
   #index = 0;
   #time = 0;
   #skipped = false;
-  #onComplete?: () => void;
+  readonly #onComplete?: () => void;
+  #completionNotified = false;
 
   constructor(pages: readonly TextPage[], defaultDelay: number, onComplete?: () => void) {
     this.#pages = pages.map((page, index) => compilePage(page, defaultDelay, index));
@@ -140,10 +141,18 @@ class TextPlayback {
     if (this.finished) this.#complete();
   }
 
+  restoreCompletedPage(): void {
+    if (!this.finished || this.#pages.length === 0) return;
+
+    this.#index = this.#pages.length - 1;
+    this.#skipped = true;
+    this.#completionNotified = false;
+  }
+
   #complete() {
-    const onComplete = this.#onComplete;
-    this.#onComplete = undefined;
-    onComplete?.();
+    if (this.#completionNotified) return;
+    this.#completionNotified = true;
+    this.#onComplete?.();
   }
 
   sample(span: PreparedSpan): TextSample {
