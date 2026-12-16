@@ -1,5 +1,5 @@
-import Engine from "./engine.js";
-import createGame from "./game.js";
+import Engine from "./engine";
+import createGame from "./game";
 
 const canvas = document.getElementById("tog-canvas");
 if (!(canvas instanceof HTMLCanvasElement)) {

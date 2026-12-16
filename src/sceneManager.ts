@@ -1,9 +1,9 @@
-import Camera from "./camera.js";
-import LoadingScene from "./assets/loader.js";
-import Tween from "./tween.js";
-import Vec2 from "./vec2.js";
-import type { SceneAssets } from "./assets/store.js";
-import type Scene from "./scene.js";
+import Camera from "./camera";
+import LoadingScene from "./assets/loader";
+import Tween from "./tween";
+import Vec2 from "./vec2";
+import type { SceneAssets } from "./assets/store";
+import type Scene from "./scene";
 
 export type SpawnPoint = Readonly<{ x: number; y: number }>;
 export type SceneSpawn = Readonly<SpawnPoint & { name: string }>;

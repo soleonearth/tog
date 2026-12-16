@@ -1,5 +1,5 @@
-import { defineClip } from "./animation.js";
-import type { AnimationClip, ClipOptions } from "./animation.js";
+import { defineClip } from "./animation";
+import type { AnimationClip, ClipOptions } from "./animation";
 
 export type SpriteFrame = Readonly<{ row: number; column: number }>;
 export type SpriteClip = Readonly<{

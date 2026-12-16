@@ -1,6 +1,7 @@
-import type Camera from "./camera.js";
-import type { RenderLayer, RenderViewport } from "./renderer.js";
-import type Vec2 from "./vec2.js";
+import Vec2 from "./vec2";
+import type RenderingContext from "./renderingContext";
+import type Camera from "./camera";
+import type { RenderLayer, RenderViewport } from "./renderer";
 
 abstract class Scene {
   /** Layers are drawn in array order. */
@@ -28,17 +29,13 @@ abstract class Scene {
   abstract keyDown(key: string): boolean;
 
   /** Draw the advance indicator in screen space. */
-  protected showClickIndicator(viewport: RenderViewport, ctx: CanvasRenderingContext2D): void {
+  protected showClickIndicator(viewport: RenderViewport, ctx: RenderingContext): void {
     ctx.fillStyle = "white";
     ctx.font = "32px m5x7";
     ctx.textAlign = "right";
     ctx.textBaseline = "bottom";
     const padding = 40;
-    ctx.fillText(
-      "[Click]",
-      viewport.width / 2 - padding,
-      viewport.height / 2 - padding,
-    );
+    ctx.fillText("[Click]", new Vec2(viewport.width / 2 - padding, viewport.height / 2 - padding));
   }
 }
 

@@ -1,4 +1,4 @@
-import type { AssetManifest, LoadedAssets } from "./asset.js";
+import type { AssetManifest, LoadedAssets } from "./asset";
 
 export type AssetReader<Values> = {
   get<Key extends Extract<keyof Values, string>>(name: Key): Values[Key];

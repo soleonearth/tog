@@ -1,5 +1,5 @@
-import { keyframeClip, lerp } from "./animation.js";
-import type { AnimationClip } from "./animation.js";
+import { keyframeClip, lerp } from "./animation";
+import type { AnimationClip } from "./animation";
 
 type TextPose = { opacity?: number; x?: number; y?: number };
 type TextEffect = TextPose & { duration: number };

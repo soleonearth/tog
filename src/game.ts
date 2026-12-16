@@ -1,12 +1,12 @@
-import AssetStore from "./assets/store.js";
-import FontAsset from "./assets/font.js";
-import ImageAsset from "./assets/image.js";
-import scene001OpeningNarration from "./scenes/001-opening-narration.js";
-import scene002Rachel from "./scenes/002-rachel.js";
-import Scene003IntoTheTower from "./scenes/003-into-the-tower.js";
-import scene004HeadonsIntro from "./scenes/004-headons-intro.js";
-import Scene005HeadonsFloor from "./scenes/005-headons-floor.js";
-import type { SceneRegistry } from "./sceneManager.js";
+import AssetStore from "./assets/store";
+import FontAsset from "./assets/font";
+import ImageAsset from "./assets/image";
+import scene001OpeningNarration from "./scenes/001-opening-narration";
+import scene002Rachel from "./scenes/002-rachel";
+import Scene003IntoTheTower from "./scenes/003-into-the-tower";
+import scene004HeadonsIntro from "./scenes/004-headons-intro";
+import Scene005HeadonsFloor from "./scenes/005-headons-floor";
+import type { SceneRegistry } from "./sceneManager";
 
 export type GameSceneId =
   | "opening"

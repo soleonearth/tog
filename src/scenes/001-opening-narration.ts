@@ -1,4 +1,4 @@
-import TextScene from "../textScene.js";
+import TextScene from "../textScene";
 
 const texts = [
   "What do you desire?",

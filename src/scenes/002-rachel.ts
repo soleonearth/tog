@@ -1,6 +1,6 @@
-import DialogScene from "../dialogScene.js";
-import Vec2 from "../vec2.js";
-import type { PlayerSpriteAssets } from "../player.js";
+import DialogScene from "../dialogScene";
+import Vec2 from "../vec2";
+import type { PlayerSpriteAssets } from "../player";
 
 function scene002Rachel(assetStore: PlayerSpriteAssets, onComplete?: () => void) {
   return new DialogScene(

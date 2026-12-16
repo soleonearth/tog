@@ -1,4 +1,6 @@
-import type Camera from "./camera.js";
+import RenderingContext from "./renderingContext";
+import Vec2 from "./vec2";
+import type Camera from "./camera";
 
 export type RenderViewport = Readonly<{ width: number; height: number }>;
 
@@ -6,12 +8,12 @@ export type RenderViewport = Readonly<{ width: number; height: number }>;
 export type RenderLayer = Readonly<{
   id: string;
   space: "world" | "screen";
-  draw: (viewport: RenderViewport, ctx: CanvasRenderingContext2D) => void;
+  draw: (viewport: RenderViewport, ctx: RenderingContext) => void;
 }>;
 
 class Renderer {
   readonly canvas: HTMLCanvasElement;
-  readonly ctx: CanvasRenderingContext2D;
+  readonly ctx: RenderingContext;
 
   constructor(canvas: HTMLCanvasElement) {
     const ctx = canvas.getContext("2d");
@@ -20,7 +22,7 @@ class Renderer {
       throw new Error("CanvasRenderingContext2D is not supported!");
     }
     this.canvas = canvas;
-    this.ctx = ctx;
+    this.ctx = new RenderingContext(ctx);
   }
 
   render(layers: readonly RenderLayer[], camera: Camera, fadeOpacity = 0): void {
@@ -28,7 +30,7 @@ class Renderer {
     if (this.canvas.width !== viewport.width) this.canvas.width = viewport.width;
     if (this.canvas.height !== viewport.height) this.canvas.height = viewport.height;
 
-    this.ctx.clearRect(0, 0, viewport.width, viewport.height);
+    this.ctx.clearRect(new Vec2(0, 0), new Vec2(viewport.width, viewport.height));
     for (const layer of layers) {
       this.#drawLayer(layer, viewport, camera);
     }
@@ -40,7 +42,7 @@ class Renderer {
         draw({ width, height }, ctx) {
           ctx.globalAlpha = fadeOpacity;
           ctx.fillStyle = "black";
-          ctx.fillRect(-width / 2, -height / 2, width, height);
+          ctx.fillRect(new Vec2(-width / 2, -height / 2), new Vec2(width, height));
         },
       }, viewport, camera);
     }
@@ -52,9 +54,9 @@ class Renderer {
     try {
       // The current path is outside the Canvas save/restore stack.
       ctx.beginPath();
-      ctx.translate(viewport.width / 2, viewport.height / 2);
+      ctx.translate(new Vec2(viewport.width / 2, viewport.height / 2));
       if (layer.space === "world") {
-        ctx.translate(-camera.position.x, -camera.position.y);
+        ctx.translate(camera.position.scale(-1));
       }
       layer.draw(viewport, ctx);
     } finally {

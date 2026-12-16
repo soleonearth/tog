@@ -1,11 +1,13 @@
-import type TextPlayback from "./textPlayback.js";
-import type { PreparedPage } from "./textPlayback.js";
+import Vec2 from "./vec2";
+import type RenderingContext from "./renderingContext";
+import type TextPlayback from "./textPlayback";
+import type { PreparedPage } from "./textPlayback";
 
 type TextRun = { index: number; text: string; offset: number; x: number };
 type TextLayout = { font: string; width: number; lines: { runs: TextRun[]; width: number }[] };
-type TextDrawOptions = { x: number; y: number; width: number; lineHeight: number; center?: boolean };
+type TextDrawOptions = { position: Vec2; width: number; lineHeight: number; center?: boolean };
 
-function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number) {
+function wrapLines(ctx: RenderingContext, text: string, maxWidth: number) {
   const lines = [];
   let offset = 0;
 
@@ -32,7 +34,7 @@ function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number
   return lines;
 }
 
-export function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
+export function wrapText(ctx: RenderingContext, text: string, maxWidth: number): string[] {
   const lines = [];
 
   for (const paragraph of text.split("\n")) {
@@ -52,7 +54,7 @@ export function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: 
   return lines;
 }
 
-function layoutPage(ctx: CanvasRenderingContext2D, page: PreparedPage, maxWidth: number): TextLayout["lines"] {
+function layoutPage(ctx: RenderingContext, page: PreparedPage, maxWidth: number): TextLayout["lines"] {
   return wrapLines(ctx, page.text, maxWidth).map((line) => {
     const end = line.offset + line.text.length;
     const runs = page.spans.flatMap((span, index) => {
@@ -76,9 +78,9 @@ function layoutPage(ctx: CanvasRenderingContext2D, page: PreparedPage, maxWidth:
 const layouts = new WeakMap<PreparedPage, TextLayout>();
 
 export function drawTextPage(
-  ctx: CanvasRenderingContext2D,
+  ctx: RenderingContext,
   playback: TextPlayback,
-  { x, y, width, lineHeight, center = false }: TextDrawOptions,
+  { position: { x, y }, width, lineHeight, center = false }: TextDrawOptions,
 ): void {
   const page = playback.page;
   if (!page) return;
@@ -90,7 +92,7 @@ export function drawTextPage(
 
     ctx.save();
     ctx.textAlign = center ? "center" : "left";
-    lines.forEach((line, index) => ctx.fillText(line, x, startY + index * lineHeight));
+    lines.forEach((line, index) => ctx.fillText(line, new Vec2(x, startY + index * lineHeight)));
     ctx.restore();
     return;
   }
@@ -116,7 +118,7 @@ export function drawTextPage(
       if (length <= 0 || state.opacity === 0) continue;
 
       ctx.globalAlpha = alpha * state.opacity;
-      ctx.fillText(run.text.slice(0, length), startX + run.x + state.x, lineY + state.y);
+      ctx.fillText(run.text.slice(0, length), new Vec2(startX + run.x + state.x, lineY + state.y));
     }
   });
   ctx.restore();

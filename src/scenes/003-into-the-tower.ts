@@ -1,12 +1,13 @@
-import Player from "../player.js";
-import RegionTrigger from "../regionTrigger.js";
-import Scene from "../scene.js";
-import Tween from "../tween.js";
-import floorBackdrop from "./floorBackdrop.js";
-import type Camera from "../camera.js";
-import type { PlayerSpriteAssets } from "../player.js";
-import type { SpawnPoint } from "../sceneManager.js";
-import type Vec2 from "../vec2.js";
+import Player from "../player";
+import RegionTrigger from "../regionTrigger";
+import Scene from "../scene";
+import Tween from "../tween";
+import floorBackdrop from "./floorBackdrop";
+import Vec2 from "../vec2";
+import type RenderingContext from "../renderingContext";
+import type Camera from "../camera";
+import type { PlayerSpriteAssets } from "../player";
+import type { SpawnPoint } from "../sceneManager";
 
 class Scene003IntoTheTower extends Scene {
   override readonly layers: Scene["layers"] = [
@@ -45,58 +46,56 @@ class Scene003IntoTheTower extends Scene {
     this.#gateHintOpacity.update(dt);
   }
 
-  #drawMovementHint(ctx: CanvasRenderingContext2D): void {
+  #drawMovementHint(ctx: RenderingContext): void {
     // arrow
-    this.drawArrow(ctx, -40, -200, 40, -200, 12, "white");
+    this.drawArrow(ctx, new Vec2(-40, -200), new Vec2(40, -200), 12, "white");
     // button "D"
     ctx.fillStyle = "gray";
-    ctx.fillRect(-40, -180, 80, 80);
+    ctx.fillRect(new Vec2(-40, -180), new Vec2(80, 80));
     ctx.fillStyle = "white";
-    ctx.fillRect(-35, -175, 70, 70);
+    ctx.fillRect(new Vec2(-35, -175), new Vec2(70, 70));
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = "black";
     ctx.font = "56px m5x7";
-    ctx.fillText("D", 0, -145);
+    ctx.fillText("D", new Vec2(0, -145));
   }
 
-  #drawGateHint(ctx: CanvasRenderingContext2D): void {
+  #drawGateHint(ctx: RenderingContext): void {
     ctx.globalAlpha = this.#gateHintOpacity.value;
     ctx.fillStyle = "gray";
-    ctx.fillRect(900 - 40, -180, 80, 80);
+    ctx.fillRect(new Vec2(900 - 40, -180), new Vec2(80, 80));
     ctx.fillStyle = "white";
-    ctx.fillRect(900 - 35, -175, 70, 70);
+    ctx.fillRect(new Vec2(900 - 35, -175), new Vec2(70, 70));
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = "black";
     ctx.font = "56px m5x7";
-    ctx.fillText("E", 900, -145);
+    ctx.fillText("E", new Vec2(900, -145));
   }
 
-  #drawGeometry(ctx: CanvasRenderingContext2D): void {
+  #drawGeometry(ctx: RenderingContext): void {
     // left & right wall
     ctx.fillStyle = "#1e1e1e";
-    ctx.fillRect(-10000, -10000, 10000 - 500, 100000);
-    ctx.fillRect(1000, -10000, 10000 - 500, 100000);
+    ctx.fillRect(new Vec2(-10000, -10000), new Vec2(10000 - 500, 100000));
+    ctx.fillRect(new Vec2(1000, -10000), new Vec2(10000 - 500, 100000));
     // gate
     ctx.fillStyle = "gray";
-    ctx.fillRect(1000, -400, 300, 430);
+    ctx.fillRect(new Vec2(1000, -400), new Vec2(300, 430));
     ctx.fillStyle = "#1e1e1e";
-    ctx.fillRect(1010, -390, 280, 410);
+    ctx.fillRect(new Vec2(1010, -390), new Vec2(280, 410));
     ctx.fillStyle = "gray";
-    ctx.fillRect(1145, -390, 10, 410);
+    ctx.fillRect(new Vec2(1145, -390), new Vec2(10, 410));
   }
 
   drawArrow(
-    ctx: CanvasRenderingContext2D,
-    fromX: number,
-    fromY: number,
-    toX: number,
-    toY: number,
+    ctx: RenderingContext,
+    from: Vec2,
+    to: Vec2,
     headLen = 12,
     color = "#000",
   ): void {
-    const angle = Math.atan2(toY - fromY, toX - fromX);
+    const angle = Math.atan2(to.y - from.y, to.x - from.x);
 
     ctx.save();
     ctx.strokeStyle = color;
@@ -107,22 +106,22 @@ class Scene003IntoTheTower extends Scene {
 
     // Shaft
     ctx.beginPath();
-    ctx.moveTo(fromX, fromY);
-    ctx.lineTo(toX, toY);
+    ctx.moveTo(from);
+    ctx.lineTo(to);
     ctx.stroke();
 
     // Arrowhead (30 degrees on each side)
     const headAngle = Math.PI / 6;
     ctx.beginPath();
-    ctx.moveTo(toX, toY);
-    ctx.lineTo(
-      toX - headLen * Math.cos(angle - headAngle),
-      toY - headLen * Math.sin(angle - headAngle),
-    );
-    ctx.lineTo(
-      toX - headLen * Math.cos(angle + headAngle),
-      toY - headLen * Math.sin(angle + headAngle),
-    );
+    ctx.moveTo(to);
+    ctx.lineTo(new Vec2(
+      to.x - headLen * Math.cos(angle - headAngle),
+      to.y - headLen * Math.sin(angle - headAngle),
+    ));
+    ctx.lineTo(new Vec2(
+      to.x - headLen * Math.cos(angle + headAngle),
+      to.y - headLen * Math.sin(angle + headAngle),
+    ));
     ctx.closePath();
     ctx.fill();
 

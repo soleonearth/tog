@@ -1,10 +1,11 @@
-import Scene from "./scene.js";
-import TextPlayback from "./textPlayback.js";
-import { drawTextPage } from "./textLayout.js";
-import type Camera from "./camera.js";
-import type { RenderViewport } from "./renderer.js";
-import type { TextPage } from "./textPlayback.js";
-import type Vec2 from "./vec2.js";
+import Scene from "./scene";
+import TextPlayback from "./textPlayback";
+import { drawTextPage } from "./textLayout";
+import Vec2 from "./vec2";
+import type RenderingContext from "./renderingContext";
+import type Camera from "./camera";
+import type { RenderViewport } from "./renderer";
+import type { TextPage } from "./textPlayback";
 
 class TextScene extends Scene {
   readonly playback: TextPlayback;
@@ -25,17 +26,16 @@ class TextScene extends Scene {
     this.playback.restoreCompletedPage();
   }
 
-  #drawText(viewport: RenderViewport, ctx: CanvasRenderingContext2D): void {
+  #drawText(viewport: RenderViewport, ctx: RenderingContext): void {
     const { width, height } = viewport;
     ctx.fillStyle = "black";
-    ctx.fillRect(-width / 2, -height / 2, width, height);
+    ctx.fillRect(new Vec2(-width / 2, -height / 2), new Vec2(width, height));
     ctx.fillStyle = "white";
     ctx.font = "56px m5x7";
     ctx.textBaseline = "middle";
 
     drawTextPage(ctx, this.playback, {
-      x: 0,
-      y: 0,
+      position: new Vec2(0, 0),
       width: width - 40,
       lineHeight: 40,
       center: true,
@@ -60,4 +60,4 @@ class TextScene extends Scene {
 }
 
 export default TextScene;
-export { wrapText } from "./textLayout.js";
+export { wrapText } from "./textLayout";

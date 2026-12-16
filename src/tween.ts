@@ -1,5 +1,5 @@
-import { AnimationPlayback, keyframeClip, lerp } from "./animation.js";
-import type { Interpolator } from "./animation.js";
+import { AnimationPlayback, keyframeClip, lerp } from "./animation";
+import type { Interpolator } from "./animation";
 
 class Tween {
   readonly #initial: number;

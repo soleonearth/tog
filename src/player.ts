@@ -1,8 +1,9 @@
-import Sprite from "./sprite.js";
-import { defineSpriteClips } from "./spriteClips.js";
-import Vec2 from "./vec2.js";
-import type { PlaybackHooks } from "./animation.js";
-import type { AssetReader } from "./assets/store.js";
+import Sprite from "./sprite";
+import { defineSpriteClips } from "./spriteClips";
+import Vec2 from "./vec2";
+import type RenderingContext from "./renderingContext";
+import type { PlaybackHooks } from "./animation";
+import type { AssetReader } from "./assets/store";
 
 export type PlayerSpriteAssets = AssetReader<{ playerSprite: HTMLImageElement }>;
 
@@ -64,7 +65,7 @@ class Player {
     this.position.x += velocity * dt;
   }
 
-  render(ctx: CanvasRenderingContext2D): void {
+  render(ctx: RenderingContext): void {
     this.sprite.render(
       ctx,
       this.position,
@@ -74,24 +75,19 @@ class Player {
     // this.debugRender(ctx);
   }
 
-  debugRender(ctx: CanvasRenderingContext2D): void {
+  debugRender(ctx: RenderingContext): void {
     ctx.save();
-    ctx.translate(this.position.x, this.position.y);
+    ctx.translate(this.position);
     ctx.strokeStyle = "red";
     ctx.lineWidth = 3;
-    ctx.strokeRect(
-      Player.hitbox.from.x,
-      Player.hitbox.from.y,
-      Player.hitbox.to.x - Player.hitbox.from.x,
-      Player.hitbox.to.y - Player.hitbox.from.y,
-    );
+    ctx.strokeRect(Player.hitbox.from, Player.hitbox.to.sub(Player.hitbox.from));
     ctx.beginPath();
-    ctx.arc(Player.center.x, Player.center.y, 5, 0, 2 * Math.PI);
+    ctx.arc(Player.center, 5, 0, 2 * Math.PI);
     ctx.fillStyle = "blue";
     ctx.fill();
     ctx.closePath();
     ctx.fillStyle = "green";
-    ctx.fillRect(Player.feet.x - 20, Player.feet.y - 5, 40, 5);
+    ctx.fillRect(new Vec2(Player.feet.x - 20, Player.feet.y - 5), new Vec2(40, 5));
     ctx.restore();
   }
 

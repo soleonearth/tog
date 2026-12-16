@@ -12,6 +12,8 @@ const { AnimationPlayback, keyframeClip, lerp } = await server.ssrLoadModule("/s
 const { defineSpriteClips } = await server.ssrLoadModule("/src/spriteClips.ts");
 const { default: Sprite } = await server.ssrLoadModule("/src/sprite.ts");
 const { default: Camera } = await server.ssrLoadModule("/src/camera.ts");
+const { default: RenderingContext } = await server.ssrLoadModule("/src/renderingContext.ts");
+const { default: Vec2 } = await server.ssrLoadModule("/src/vec2.ts");
 const { default: Tween } = await server.ssrLoadModule("/src/tween.ts");
 const { default: TowerApproach } = await server.ssrLoadModule("/src/scenes/003-into-the-tower.ts");
 
@@ -96,16 +98,16 @@ test("sprite clips play by name and a one-shot resumes the base without resettin
     },
   });
   const image = { naturalWidth: 30, naturalHeight: 20 };
-  const size = { x: 10, y: 10 };
+  const size = new Vec2(10, 10);
   const sprite = new Sprite(image, size, clips, "idle");
   let last;
-  const ctx = {
+  const ctx = new RenderingContext({
     save() {}, restore() {}, translate() {}, scale() {},
     drawImage(_image, x, y) { last = [x, y]; },
-  };
+  });
   const frame = () => {
     last = undefined;
-    sprite.render(ctx, { x: 0, y: 0 }, size);
+    sprite.render(ctx, new Vec2(0, 0), size);
     return last;
   };
 
@@ -145,7 +147,7 @@ test("a tween can retarget mid-flight and the gate uses one region for animation
   const scene = new TowerApproach({ get: () => ({ naturalWidth: 900, naturalHeight: 700 }) }, () => { gateEntries++; });
   const camera = new Camera();
   const hint = scene.layers.find(({ id }) => id === "gate-hint");
-  const ctx = { fillRect() {}, fillText() {} };
+  const ctx = new RenderingContext({ fillRect() {}, fillText() {} });
   const step = (x, dt) => {
     scene.player.position.x = x;
     scene.update(dt, camera);

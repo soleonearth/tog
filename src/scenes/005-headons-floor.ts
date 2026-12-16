@@ -1,10 +1,10 @@
-import Scene from "../scene.js";
-import Player from "../player.js";
-import floorBackdrop from "./floorBackdrop.js";
-import type Camera from "../camera.js";
-import type { PlayerSpriteAssets } from "../player.js";
-import type { SpawnPoint } from "../sceneManager.js";
-import type Vec2 from "../vec2.js";
+import Scene from "../scene";
+import Player from "../player";
+import floorBackdrop from "./floorBackdrop";
+import type Camera from "../camera";
+import type { PlayerSpriteAssets } from "../player";
+import type { SpawnPoint } from "../sceneManager";
+import type Vec2 from "../vec2";
 
 class Scene005HeadonsFloor extends Scene {
   override readonly layers: Scene["layers"] = [

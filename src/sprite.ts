@@ -1,7 +1,8 @@
-import { AnimationPlayback } from "./animation.js";
-import type { PlaybackHooks, PlaybackOptions } from "./animation.js";
-import type { SpriteClip, SpriteFrame } from "./spriteClips.js";
-import type Vec2 from "./vec2.js";
+import { AnimationPlayback } from "./animation";
+import Vec2 from "./vec2";
+import type RenderingContext from "./renderingContext";
+import type { PlaybackHooks, PlaybackOptions } from "./animation";
+import type { SpriteClip, SpriteFrame } from "./spriteClips";
 
 class Sprite<Name extends string> {
   readonly image: HTMLImageElement;
@@ -45,24 +46,20 @@ class Sprite<Name extends string> {
     this.#base.update(dt);
   }
 
-  render(ctx: CanvasRenderingContext2D, pos: Vec2, size: Vec2, flip = false): void {
+  render(ctx: RenderingContext, pos: Vec2, size: Vec2, flip = false): void {
     const frame = (this.#oneShot ?? this.#base).value;
     if (!frame) return;
 
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    ctx.translate(pos.x, pos.y);
-    ctx.scale(flip ? -1 : 1, 1);
+    ctx.translate(pos);
+    ctx.scale(new Vec2(flip ? -1 : 1, 1));
     ctx.drawImage(
       this.image,
-      frame.column * this.frameSize.x,
-      frame.row * this.frameSize.y,
-      this.frameSize.x,
-      this.frameSize.y,
-      -size.x / 2,
-      -size.y / 2,
-      size.x,
-      size.y,
+      new Vec2(frame.column * this.frameSize.x, frame.row * this.frameSize.y),
+      this.frameSize,
+      size.scale(-0.5),
+      size,
     );
     ctx.restore();
   }

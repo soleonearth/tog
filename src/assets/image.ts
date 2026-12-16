@@ -1,5 +1,5 @@
-import Asset, { download } from "./asset.js";
-import type { AssetProgress } from "./asset.js";
+import Asset, { download } from "./asset";
+import type { AssetProgress } from "./asset";
 
 class ImageAsset extends Asset<HTMLImageElement> {
   readonly url: string;

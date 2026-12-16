@@ -1,8 +1,9 @@
-import Scene from "../scene.js";
-import type { RenderViewport } from "../renderer.js";
-import type Vec2 from "../vec2.js";
-import { AssetLoadError } from "./store.js";
-import type { AssetLoadProgress, ReportAssetProgress } from "./store.js";
+import Scene from "../scene";
+import Vec2 from "../vec2";
+import { AssetLoadError } from "./store";
+import type RenderingContext from "../renderingContext";
+import type { RenderViewport } from "../renderer";
+import type { AssetLoadProgress, ReportAssetProgress } from "./store";
 
 type StartLoad = (report: ReportAssetProgress, signal: AbortSignal) => Promise<void>;
 type LoadStatus = "loading" | "complete" | "failed" | "cancelled";
@@ -126,18 +127,18 @@ class LoadingScene extends Scene {
     return true;
   }
 
-  #draw(viewport: RenderViewport, ctx: CanvasRenderingContext2D): void {
+  #draw(viewport: RenderViewport, ctx: RenderingContext): void {
     this.#viewport = viewport;
     const { width, height } = viewport;
     ctx.fillStyle = "black";
-    ctx.fillRect(-width / 2, -height / 2, width, height);
+    ctx.fillRect(new Vec2(-width / 2, -height / 2), new Vec2(width, height));
 
     if (this.#status === "failed") {
       ctx.fillStyle = "white";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.font = "32px m5x7, monospace";
-      ctx.fillText(this.#errorText, 0, 0, Math.max(1, width - 32));
+      ctx.fillText(this.#errorText, new Vec2(0, 0), Math.max(1, width - 32));
       this.#drawButton(ctx, width, retryButtonY, "Retry [Enter]");
     } else {
       const barWidth = Math.max(4, Math.min(600, width - 80));
@@ -152,9 +153,9 @@ class LoadingScene extends Scene {
       }
 
       ctx.fillStyle = "white";
-      ctx.fillRect(-barWidth / 2, -barHeight / 2, barWidth, barHeight);
+      ctx.fillRect(new Vec2(-barWidth / 2, -barHeight / 2), new Vec2(barWidth, barHeight));
       ctx.fillStyle = "green";
-      ctx.fillRect(fillX, -barHeight / 2 + margin, fillWidth, barHeight - 2 * margin);
+      ctx.fillRect(new Vec2(fillX, -barHeight / 2 + margin), new Vec2(fillWidth, barHeight - 2 * margin));
     }
 
     if (this.canGoBack) this.#drawButton(ctx, width, backButtonY, "Back [Esc]");
@@ -164,15 +165,15 @@ class LoadingScene extends Scene {
     return Math.max(4, Math.min(240, viewportWidth - 32));
   }
 
-  #drawButton(ctx: CanvasRenderingContext2D, viewportWidth: number, y: number, text: string): void {
+  #drawButton(ctx: RenderingContext, viewportWidth: number, y: number, text: string): void {
     const width = this.#buttonWidth(viewportWidth);
     ctx.fillStyle = "#333";
-    ctx.fillRect(-width / 2, y - buttonHeight / 2, width, buttonHeight);
+    ctx.fillRect(new Vec2(-width / 2, y - buttonHeight / 2), new Vec2(width, buttonHeight));
     ctx.fillStyle = "white";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.font = "24px m5x7, monospace";
-    ctx.fillText(text, 0, y, width);
+    ctx.fillText(text, new Vec2(0, y), width);
   }
 }
 

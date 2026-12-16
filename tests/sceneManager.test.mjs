@@ -12,6 +12,7 @@ after(() => server.close());
 const { default: Engine } = await server.ssrLoadModule("/src/engine.ts");
 const { default: Scene } = await server.ssrLoadModule("/src/scene.ts");
 const { default: SceneManager } = await server.ssrLoadModule("/src/sceneManager.ts");
+const { default: RenderingContext } = await server.ssrLoadModule("/src/renderingContext.ts");
 const { default: createGame } = await server.ssrLoadModule("/src/game.ts");
 const { default: AssetStore } = await server.ssrLoadModule("/src/assets/store.ts");
 const { default: TowerApproach } = await server.ssrLoadModule("/src/scenes/003-into-the-tower.ts");
@@ -393,7 +394,8 @@ test("boot loads only the first scene's assets and retries before activating it"
 
   scenes.update(0);
   const rectangles = [];
-  scenes.renderView.layers[0].draw({ width: 800, height: 600 }, { fillRect: (...rect) => rectangles.push(rect) });
+  const ctx = new RenderingContext({ fillRect: (...rect) => rectangles.push(rect) });
+  scenes.renderView.layers[0].draw({ width: 800, height: 600 }, ctx);
   assert.ok(rectangles.every((rect) => rect.every(Number.isFinite)));
   assert.ok(rectangles.at(-1)[2] > 0, "unknown content length uses an indeterminate bar");
   font.resolve("decoded font");

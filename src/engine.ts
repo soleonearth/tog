@@ -1,9 +1,9 @@
-import Renderer from "./renderer.js";
-import SceneManager from "./sceneManager.js";
-import Vec2 from "./vec2.js";
-import type { SceneAssets } from "./assets/store.js";
-import type Scene from "./scene.js";
-import type { SceneRegistry } from "./sceneManager.js";
+import Renderer from "./renderer";
+import SceneManager from "./sceneManager";
+import Vec2 from "./vec2";
+import type { SceneAssets } from "./assets/store";
+import type Scene from "./scene";
+import type { SceneRegistry } from "./sceneManager";
 
 type KeyPress = {
   scene: Scene | null;

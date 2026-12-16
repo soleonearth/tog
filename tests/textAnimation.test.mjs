@@ -14,14 +14,17 @@ const { default: TextScene } = await server.ssrLoadModule("/src/textScene.ts");
 const { default: DialogScene } = await server.ssrLoadModule("/src/dialogScene.ts");
 const { default: createOpening } = await server.ssrLoadModule("/src/scenes/001-opening-narration.ts");
 const { default: createRachelScene } = await server.ssrLoadModule("/src/scenes/002-rachel.ts");
+const { default: RenderingContext } = await server.ssrLoadModule("/src/renderingContext.ts");
+const { default: Vec2 } = await server.ssrLoadModule("/src/vec2.ts");
 
 function sample(playback, index = 0) {
   return playback.sample(playback.page.spans[index]);
 }
 
 function drawScene(scene, ctx) {
+  const rendering = new RenderingContext(ctx);
   for (const layer of scene.layers) {
-    layer.draw({ width: 800, height: 600 }, ctx);
+    layer.draw({ width: 800, height: 600 }, rendering);
   }
 }
 
@@ -115,16 +118,17 @@ test("full-page layout holds visible text in place and reflows live playback", (
     ],
   }], 0.1);
   const ctx = recordingContext();
-  const options = { x: 0, y: 0, width: 100, lineHeight: 20, center: true };
+  const rendering = new RenderingContext(ctx);
+  const options = { position: new Vec2(0, 0), width: 100, lineHeight: 20, center: true };
 
-  drawTextPage(ctx, playback, options);
+  drawTextPage(rendering, playback, options);
   const earlyWord = ctx.draws.pop();
   assert.deepEqual(earlyWord, { text: "word", x: 5, y: -10, alpha: 0.8 });
   assert.equal(ctx.draws.length, 0);
   playback.update(1);
-  drawTextPage(ctx, playback, options);
+  drawTextPage(rendering, playback, options);
   assert.deepEqual(ctx.draws.pop(), earlyWord);
-  drawTextPage(ctx, playback, { ...options, width: 55 });
+  drawTextPage(rendering, playback, { ...options, width: 55 });
   assert.deepEqual(ctx.draws.pop(), { text: "word", x: -20, y: 0, alpha: 0.8 });
   assert.equal(playback.ready, true);
   assert.equal(ctx.textAlign, "center");
