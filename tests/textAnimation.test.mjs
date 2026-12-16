@@ -128,21 +128,28 @@ test("full-page layout holds visible text in place and reflows live playback", (
 test("both scene views reveal before advancing via their normal input methods", () => {
   const page = { spans: [{ text: "word", start: 2 }] };
   const portrait = { image: {}, start: { x: 0, y: 0 }, size: { x: 20, y: 20 } };
+  let completions = 0;
+  const onComplete = () => { completions++; };
   const scenes = [
-    new TextScene([page]),
-    new DialogScene([{ name: "NPC", sprite: portrait }], [{ character: "NPC", text: page, isLeft: true }]),
+    new TextScene([page], onComplete),
+    new DialogScene([{ name: "NPC", sprite: portrait }], [{ character: "NPC", text: page, isLeft: true }], onComplete),
   ];
 
   for (const scene of scenes) {
     const ctx = recordingContext();
+    const before = completions;
     assert.equal(scene.keyDown("d"), false);
     assert.equal(scene.keyDown("Enter"), true);
-    assert.equal(scene.update(0.1, null), null);
+    scene.update(0.1, null);
+    assert.equal(completions, before);
     scene.renderScreen({ width: 800, height: 600 }, ctx);
     assert.ok(ctx.draws.some(({ text }) => text === "word"));
     assert.ok(ctx.draws.some(({ text }) => text === "[Click]"));
     scene.onClick(null, true);
-    assert.equal(scene.update(0.1, null), "finished");
+    assert.equal(completions, before + 1);
+    scene.update(0.1, null);
+    scene.onClick(null, true);
+    assert.equal(completions, before + 1);
   }
 });
 
@@ -165,8 +172,11 @@ test("the opening and Rachel's dialogue use the original plain typewriter", () =
 });
 
 test("blank scenes, instant pages, and invalid authoring data are handled explicitly", () => {
-  assert.equal(new TextScene([]).update(0.1, null), "finished");
-  assert.equal(new DialogScene([], []).update(0.1, null), "finished");
+  let completions = 0;
+  const onComplete = () => { completions++; };
+  new TextScene([], onComplete).update(0.1, null);
+  new DialogScene([], [], onComplete).update(0.1, null);
+  assert.equal(completions, 2);
 
   const playback = new TextPlayback([{
     instant: true,

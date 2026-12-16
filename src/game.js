@@ -15,25 +15,26 @@ function createScenes() {
 
   return {
     loading: {
-      create: () => assets.loadInBackground((loaded) => {
-        document.fonts.add(/** @type {FontFace} */ (loaded.font));
-      }),
+      create: (exit) => assets.loadInBackground(
+        (loaded) => document.fonts.add(/** @type {FontFace} */ (loaded.font)),
+        exit("ready"),
+      ),
       exits: { ready: { to: "opening" } },
     },
     opening: {
-      create: scene001OpeningNarration,
+      create: (exit) => scene001OpeningNarration(exit("finished")),
       exits: { finished: { to: "rachel" } },
     },
     rachel: {
-      create: () => scene002Rachel(assets),
+      create: (exit) => scene002Rachel(assets, exit("finished")),
       exits: { finished: { to: "into-the-tower" } },
     },
     "into-the-tower": {
-      create: () => new Scene003IntoTheTower(assets),
+      create: (exit) => new Scene003IntoTheTower(assets, exit("enter-gate")),
       exits: { "enter-gate": { to: "headons-intro" } },
     },
     "headons-intro": {
-      create: () => scene004HeadonsIntro(assets),
+      create: (exit) => scene004HeadonsIntro(assets, exit("finished")),
       exits: { finished: { to: "headons-floor" } },
     },
     "headons-floor": {

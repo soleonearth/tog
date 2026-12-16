@@ -3,9 +3,10 @@ import Camera from "./camera.js";
 /** @import Scene from "./scene.js"; */
 
 /** @typedef {{ to: string; fadeSeconds?: number }} SceneRoute */
-/** @typedef {{ create: () => Scene; exits?: Record<string, SceneRoute> }} SceneDefinition */
+/** @typedef {(name: string) => () => void} BindExit */
+/** @typedef {{ create: (bindExit: BindExit) => Scene; exits?: Record<string, SceneRoute> }} SceneDefinition */
 /** @typedef {Record<string, SceneDefinition>} SceneRegistry */
-/** @typedef {{ id: string; scene: Scene; camera: Camera }} ActiveScene */
+/** @typedef {{ id: string; scene: Scene; camera: Camera; visit: symbol }} ActiveScene */
 /**
  * @typedef {{
  *   destination: ActiveScene;
@@ -20,6 +21,8 @@ class SceneManager {
   #registry;
   /** @type {ActiveScene} */
   #active;
+  /** @type {SceneRoute | null} */
+  #pending = null;
   /** @type {SceneFade | null} */
   #fade = null;
 
@@ -53,7 +56,7 @@ class SceneManager {
   }
 
   get inputScene() {
-    return this.#fade ? null : this.#active.scene;
+    return this.#pending || this.#fade ? null : this.#active.scene;
   }
 
   get fadeOpacity() {
@@ -71,16 +74,12 @@ class SceneManager {
       return;
     }
 
-    const { id, scene, camera } = this.#active;
-    const exit = scene.update(dt, camera);
-    if (exit === null) return;
+    const { scene, camera } = this.#active;
+    scene.update(dt, camera);
+    const route = this.#pending;
+    if (!route) return;
 
-    const exits = this.#registry[id].exits;
-    if (!exits || !Object.hasOwn(exits, exit)) {
-      throw new Error(`Scene "${id}" requested unknown exit "${exit}"`);
-    }
-
-    const route = exits[exit];
+    this.#pending = null;
     const destination = this.#create(route.to);
     const halfDuration = (route.fadeSeconds ?? 0) / 2;
     if (halfDuration === 0) {
@@ -104,9 +103,9 @@ class SceneManager {
       return;
     }
 
-    this.#activate(fade.destination);
     fade.revealing = true;
     fade.elapsed = 0;
+    this.#activate(fade.destination);
   }
 
   /**
@@ -114,14 +113,31 @@ class SceneManager {
    * @returns {ActiveScene}
    */
   #create(id) {
-    return { id, scene: this.#registry[id].create(), camera: new Camera() };
+    const definition = this.#registry[id];
+    const visit = Symbol(id);
+    const scene = definition.create((name) => {
+      const exits = definition.exits;
+      if (!exits || !Object.hasOwn(exits, name)) {
+        throw new Error(`Scene "${id}" has no exit "${name}"`);
+      }
+      const route = exits[name];
+
+      return () => {
+        // A callback belongs to one visit, including when its work finishes asynchronously.
+        if (this.#active?.visit !== visit || this.#pending) return;
+        if (this.#fade && !this.#fade.revealing) return;
+        this.#pending = route;
+      };
+    });
+    return { id, scene, camera: new Camera(), visit };
   }
 
   /** @param {ActiveScene} destination */
   #activate(destination) {
-    this.#active.scene.onExit();
+    const outgoing = this.#active;
     this.#active = destination;
-    this.#active.scene.onEnter();
+    outgoing.scene.onExit();
+    destination.scene.onEnter();
   }
 }
 

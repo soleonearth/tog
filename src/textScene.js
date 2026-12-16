@@ -7,19 +7,21 @@ import { drawTextPage } from "./textLayout.js";
 /** @import { TextPage } from "./textPlayback.js"; */
 
 class TextScene extends Scene {
-  /** @param {TextPage[]} texts */
-  constructor(texts) {
+  /**
+   * @param {TextPage[]} texts
+   * @param {() => void} [onComplete]
+   */
+  constructor(texts, onComplete) {
     super();
-    this.playback = new TextPlayback(texts, 0.1);
+    this.playback = new TextPlayback(texts, 0.1, onComplete);
   }
 
   /**
    * @param {number} dt
    * @param {Camera} _camera
-   * @returns {"finished" | null}
    */
   update(dt, _camera) {
-    return this.playback.update(dt) ? "finished" : null;
+    this.playback.update(dt);
   }
 
   /**

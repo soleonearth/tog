@@ -12,8 +12,12 @@ const texts = [
   "... is here.",
 ];
 
-function scene001OpeningNarration() {
-  return new TextScene(texts);
+/**
+ * @param {() => void} [onComplete]
+ * @returns {TextScene}
+ */
+function scene001OpeningNarration(onComplete) {
+  return new TextScene(texts, onComplete);
 }
 
 export default scene001OpeningNarration;

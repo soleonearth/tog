@@ -106,13 +106,17 @@ class TextPlayback {
   #index = 0;
   #time = 0;
   #skipped = false;
+  /** @type {(() => void) | undefined} */
+  #onComplete;
 
   /**
    * @param {TextPage[]} pages
    * @param {number} defaultDelay
+   * @param {() => void} [onComplete]
    */
-  constructor(pages, defaultDelay) {
+  constructor(pages, defaultDelay, onComplete) {
     this.#pages = pages.map((page, index) => compilePage(page, defaultDelay, index));
+    this.#onComplete = onComplete;
   }
 
   get index() {
@@ -133,13 +137,10 @@ class TextPlayback {
     return !page || page.instant || this.#skipped || this.#time + timeEpsilon >= page.duration;
   }
 
-  /**
-   * @param {number} dt
-   * @returns {boolean}
-   */
+  /** @param {number} dt */
   update(dt) {
-    if (this.page && Number.isFinite(dt) && dt > 0) this.#time += dt;
-    return this.finished;
+    if (this.finished) this.#complete();
+    else if (Number.isFinite(dt) && dt > 0) this.#time += dt;
   }
 
   advance() {
@@ -152,6 +153,13 @@ class TextPlayback {
     this.#index++;
     this.#time = 0;
     this.#skipped = false;
+    if (this.finished) this.#complete();
+  }
+
+  #complete() {
+    const onComplete = this.#onComplete;
+    this.#onComplete = undefined;
+    onComplete?.();
   }
 
   /**

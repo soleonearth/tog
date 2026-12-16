@@ -22,18 +22,19 @@ class Scene003IntoTheTower extends Scene {
     ),
   };
 
-  enteringGate = false;
-
-  /** @param {AssetStore} assetStore  */
-  constructor(assetStore) {
+  /**
+   * @param {AssetStore} assetStore
+   * @param {() => void} onEnterGate
+   */
+  constructor(assetStore, onEnterGate) {
     super();
     this.player = new Player(assetStore);
+    this.onEnterGate = onEnterGate;
   }
 
   /**
    * @param {number} dt
    * @param {Camera} camera
-   * @returns {"enter-gate" | null}
    */
   update(dt, camera) {
     const prevPosition = this.player.position.x;
@@ -78,7 +79,6 @@ class Scene003IntoTheTower extends Scene {
     }
 
     Object.values(this.animations).forEach((animation) => animation.update(dt));
-    return this.enteringGate ? "enter-gate" : null;
   }
 
   /**
@@ -195,7 +195,7 @@ class Scene003IntoTheTower extends Scene {
   /** @param {string} key */
   keyUp(key) {
     if (this.player.position.x > 850 && key === "e") {
-      this.enteringGate = true;
+      this.onEnterGate();
     }
     this.player.keyUp(key);
   }

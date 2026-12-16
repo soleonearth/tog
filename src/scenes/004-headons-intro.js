@@ -5,9 +5,10 @@ import Vec2 from "../vec2.js";
 
 /**
  * @param {AssetStore} assetStore
+ * @param {() => void} [onComplete]
  * @returns {DialogScene}
  */
-function scene004HeadonsIntro(assetStore) {
+function scene004HeadonsIntro(assetStore, onComplete) {
   return new DialogScene(
     [
       {
@@ -253,6 +254,7 @@ function scene004HeadonsIntro(assetStore) {
         isLeft: false,
       },
     ],
+    onComplete,
   );
 }
 

@@ -15,11 +15,11 @@ const { default: createScenes } = await server.ssrLoadModule("/src/game.js");
 const { default: Loader } = await server.ssrLoadModule("/src/assets/loader.js");
 
 class TestScene extends Scene {
-  constructor(id, events, exit = null) {
+  constructor(id, events, onUpdate) {
     super();
     this.id = id;
     this.events = events;
-    this.exit = exit;
+    this.onUpdate = onUpdate;
   }
 
   onEnter() {
@@ -32,9 +32,7 @@ class TestScene extends Scene {
 
   update(dt) {
     this.events.push([this.id, "update", dt]);
-    const exit = this.exit;
-    this.exit = null;
-    return exit;
+    this.onUpdate?.();
   }
 
   renderScreen() {
@@ -63,11 +61,11 @@ test("a cut switches once at the update boundary and resets the camera", () => {
   const events = [];
   const scenes = new SceneManager({
     first: {
-      create: () => new TestScene("first", events, "next"),
+      create: (exit) => new TestScene("first", events, exit("next")),
       exits: { next: { to: "second" } },
     },
     second: {
-      create: () => new TestScene("second", events, "next"),
+      create: (exit) => new TestScene("second", events, exit("next")),
       exits: { next: { to: "third" } },
     },
     third: { create: () => new TestScene("third", events) },
@@ -93,37 +91,46 @@ test("a cut switches once at the update boundary and resets the camera", () => {
   ]);
 });
 
-test("named exits choose a destination and revisiting uses a fresh factory instance", () => {
+test("exit callbacks queue the first request and expire when their scene visit ends", async () => {
   const events = [];
   const scenes = new SceneManager({
     hub: {
-      create: () => new TestScene("hub", events),
+      create: (exit) => Object.assign(new TestScene("hub", events), {
+        takeStairs: exit("stairs"),
+        openDoor: exit("door"),
+      }),
       exits: { stairs: { to: "upper" }, door: { to: "lower" } },
     },
     upper: { create: () => new TestScene("upper", events) },
     lower: {
-      create: () => new TestScene("lower", events, "return"),
+      create: (exit) => new TestScene("lower", events, exit("return")),
       exits: { return: { to: "hub" } },
     },
   }, "hub");
 
   const firstVisit = scenes.active.scene;
-  firstVisit.exit = "door";
+  await Promise.resolve().then(firstVisit.openDoor);
+  firstVisit.takeStairs();
+  assert.equal(scenes.active.scene, firstVisit);
+  assert.equal(scenes.inputScene, null);
   scenes.update(0.01);
   assert.equal(scenes.active.id, "lower");
   scenes.update(0.01);
   assert.equal(scenes.active.id, "hub");
   assert.notEqual(scenes.active.scene, firstVisit);
-  scenes.active.scene.exit = "stairs";
+  await Promise.resolve().then(firstVisit.openDoor);
+  scenes.update(0.01);
+  assert.equal(scenes.active.id, "hub");
+  scenes.active.scene.takeStairs();
   scenes.update(0.01);
   assert.equal(scenes.active.id, "upper");
 
-  const { opening } = createScenes();
-  const read = opening.create();
+  const registry = createScenes();
+  const read = new SceneManager(registry, "opening").active.scene;
   read.onClick(null, true);
   read.onClick(null, true);
   assert.equal(read.playback.index, 1);
-  assert.equal(opening.create().playback.index, 0);
+  assert.equal(new SceneManager(registry, "opening").active.scene.playback.index, 0);
 });
 
 test("a fade hands off at full cover, freezes updates, and consumes transition input", () => {
@@ -147,7 +154,7 @@ test("a fade hands off at full cover, freezes updates, and consumes transition i
   try {
     const engine = new Engine(canvas, {
       first: {
-        create: () => new TestScene("first", events, "next"),
+        create: (exit) => new TestScene("first", events, exit("next")),
         exits: { next: { to: "second", fadeSeconds: 1 } },
       },
       second: { create: () => new TestScene("second", events) },
@@ -200,7 +207,7 @@ test("a fade hands off at full cover, freezes updates, and consumes transition i
 });
 
 test("invalid routes fail with scene and exit information", () => {
-  const create = () => new TestScene("source", [], "leave");
+  const create = (exit) => new TestScene("source", [], exit("leave"));
   assert.throws(() => new SceneManager({}, "source"), /Unknown starting scene "source"/);
   assert.throws(() => new SceneManager({
     source: { create, exits: { leave: { to: "missing" } } },
@@ -208,15 +215,14 @@ test("invalid routes fail with scene and exit information", () => {
   assert.throws(() => new SceneManager({
     source: { create, exits: { leave: { to: "source", fadeSeconds: -1 } } },
   }, "source"), /Scene "source" exit "leave" has an invalid fade duration/);
-  const scenes = new SceneManager({ source: { create } }, "source");
-  assert.throws(() => scenes.update(0.01), /Scene "source" requested unknown exit "leave"/);
+  assert.throws(() => new SceneManager({ source: { create } }, "source"), /Scene "source" has no exit "leave"/);
 });
 
 test("a failed factory leaves the outgoing scene active", () => {
   const events = [];
   const scenes = new SceneManager({
     source: {
-      create: () => new TestScene("source", events, "leave"),
+      create: (exit) => new TestScene("source", events, exit("leave")),
       exits: { leave: { to: "destination", fadeSeconds: 0.5 } },
     },
     destination: { create: () => { throw new Error("factory failed"); } },
@@ -230,14 +236,18 @@ test("a failed factory leaves the outgoing scene active", () => {
 });
 
 test("boot can take its ready exit with no content length or initial elapsed time", async () => {
+  let readyCalls = 0;
   const loader = new Loader({
     image: { load: async (onProgress) => { onProgress(10, 0); return {}; } },
-  });
+  }, () => { readyCalls++; });
 
   const loading = loader.load();
-  assert.equal(loader.update(0, null), null);
+  loader.update(0, null);
+  assert.equal(readyCalls, 0);
   assert.equal(loader.progressPercentage, 0);
   await loading;
-  assert.equal(loader.update(0.5, null), "ready");
+  loader.update(0.5, null);
+  loader.update(0.5, null);
+  assert.equal(readyCalls, 1);
   assert.equal(loader.progressPercentage, 1);
 });

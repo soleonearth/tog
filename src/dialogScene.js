@@ -19,24 +19,24 @@ class NPCDialogScene extends Scene {
   /**
    * @param {Character[]} characters
    * @param {Dialog[]} dialogs
+   * @param {() => void} [onComplete]
    */
-  constructor(characters, dialogs) {
+  constructor(characters, dialogs, onComplete) {
     super();
     this.characterSprites = {};
     for (const npc of characters) {
       this.characterSprites[npc.name] = npc.sprite;
     }
     this.dialogs = dialogs;
-    this.playback = new TextPlayback(dialogs.map((dialog) => dialog.text), 0.05);
+    this.playback = new TextPlayback(dialogs.map((dialog) => dialog.text), 0.05, onComplete);
   }
 
   /**
    * @param {number} dt
    * @param {Camera} _camera
-   * @returns {"finished" | null}
    */
   update(dt, _camera) {
-    return this.playback.update(dt) ? "finished" : null;
+    this.playback.update(dt);
   }
 
   /**

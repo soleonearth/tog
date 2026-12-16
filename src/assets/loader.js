@@ -11,11 +11,17 @@ class Loader extends Scene {
   progressPercentage = 0;
   maxSpeed = 3;
   isDone = false;
+  /** @type {(() => void) | undefined} */
+  #onReady;
 
-  /** @param {T} assets */
-  constructor(assets) {
+  /**
+   * @param {T} assets
+   * @param {() => void} [onReady]
+   */
+  constructor(assets, onReady) {
     super();
     this.assets = assets;
+    this.#onReady = onReady;
   }
 
   /** @returns {Promise<{ [K in keyof T]: T[K] extends Asset<infer V> ? V: never }>} */
@@ -41,11 +47,9 @@ class Loader extends Scene {
   /**
    * @param {number} dt
    * @param {Camera} _camera
-   * @returns {"ready" | null}
    */
   update(dt, _camera) {
     const values = Object.values(this.progress);
-    if (values.length === 0) return this.isDone ? "ready" : null;
 
     const { total, loaded } = values.reduce(
       (prev, curr) => ({
@@ -56,9 +60,17 @@ class Loader extends Scene {
     );
     const progress = total > 0 ? Math.min(1, loaded / total) : this.progressPercentage;
     const target = this.isDone ? 1 : progress;
-    this.progressPercentage = Math.min(target, this.progressPercentage + this.maxSpeed * dt);
+    if (this.isDone && values.length === 0) {
+      this.progressPercentage = 1;
+    } else {
+      this.progressPercentage = Math.min(target, this.progressPercentage + this.maxSpeed * dt);
+    }
 
-    return this.progressPercentage > 0.99 && this.isDone ? "ready" : null;
+    if (this.isDone && this.progressPercentage > 0.99) {
+      const onReady = this.#onReady;
+      this.#onReady = undefined;
+      onReady?.();
+    }
   }
 
   /**

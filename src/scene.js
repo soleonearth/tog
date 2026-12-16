@@ -16,10 +16,9 @@ class Scene {
    * @abstract
    * @param {number} _dt
    * @param {Camera} _camera
-   * @returns {string | null} The requested exit, or null to stay in the scene.
    */
   update(_dt, _camera) {
-    return unimplemented("update");
+    unimplemented("update");
   }
 
   /**

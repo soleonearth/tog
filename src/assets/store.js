@@ -26,10 +26,11 @@ class AssetStore {
 
   /**
    * @param {(assets: Record<string, unknown>) => void} [cb]
+   * @param {() => void} [onReady]
    * @returns {Loader<unknown>}
    */
-  loadInBackground(cb = () => {}) {
-    const loader = new Loader(this.assets);
+  loadInBackground(cb = () => {}, onReady) {
+    const loader = new Loader(this.assets, onReady);
     loader.load().then((assets) => {
       this.loadedAssets = assets;
       cb(assets);
