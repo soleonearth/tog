@@ -1,6 +1,7 @@
-import KeyframedAnimation, { lerp } from "../animation.js";
 import Player from "../player.js";
+import RegionTrigger from "../regionTrigger.js";
 import Scene from "../scene.js";
+import Tween from "../tween.js";
 import floorBackdrop from "./floorBackdrop.js";
 
 /** @import AssetStore from "../assets/store.js"; */
@@ -20,17 +21,11 @@ class Scene003IntoTheTower extends Scene {
   /** @type {Player} */
   player;
 
-  animations = {
-    eKeyHintOpacity: new KeyframedAnimation(
-      [
-        {
-          time: 0,
-          value: 0,
-        },
-      ],
-      lerp,
-    ),
-  };
+  #gateHintOpacity = new Tween(0);
+  #gate = new RegionTrigger(({ x }) => x > 850, {
+    onEnter: () => this.#gateHintOpacity.tweenTo(1, 0.3),
+    onLeave: () => this.#gateHintOpacity.tweenTo(0, 0.3),
+  });
 
   /**
    * @param {AssetStore} assetStore
@@ -47,7 +42,6 @@ class Scene003IntoTheTower extends Scene {
    * @param {Camera} camera
    */
   update(dt, camera) {
-    const prevPosition = this.player.position.x;
     this.player.update(dt);
     if (this.player.position.x + Player.hitbox.from.x < -500) {
       this.player.position.x = -Player.hitbox.from.x - 500;
@@ -56,39 +50,8 @@ class Scene003IntoTheTower extends Scene {
       this.player.position.x = 1000 - Player.hitbox.to.x;
     }
     camera.updateTarget(this.player.position, dt);
-    if (this.player.position.x > 850 && prevPosition <= 850) {
-      this.animations.eKeyHintOpacity = new KeyframedAnimation(
-        [
-          {
-            time: 0,
-            value: this.animations.eKeyHintOpacity.getValue(),
-          },
-          {
-            time: 0.3,
-            value: 1,
-          },
-        ],
-        lerp,
-      );
-    }
-
-    if (this.player.position.x <= 850 && prevPosition > 850) {
-      this.animations.eKeyHintOpacity = new KeyframedAnimation(
-        [
-          {
-            time: 0,
-            value: this.animations.eKeyHintOpacity.getValue(),
-          },
-          {
-            time: 0.3,
-            value: 0,
-          },
-        ],
-        lerp,
-      );
-    }
-
-    Object.values(this.animations).forEach((animation) => animation.update(dt));
+    this.#gate.update(this.player.position);
+    this.#gateHintOpacity.update(dt);
   }
 
   /** @param {CanvasRenderingContext2D} ctx */
@@ -109,7 +72,7 @@ class Scene003IntoTheTower extends Scene {
 
   /** @param {CanvasRenderingContext2D} ctx */
   #drawGateHint(ctx) {
-    ctx.globalAlpha = this.animations.eKeyHintOpacity.getValue();
+    ctx.globalAlpha = this.#gateHintOpacity.value;
     ctx.fillStyle = "gray";
     ctx.fillRect(900 - 40, -180, 80, 80);
     ctx.fillStyle = "white";
@@ -187,7 +150,7 @@ class Scene003IntoTheTower extends Scene {
 
   /** @param {string} key */
   keyUp(key) {
-    if (this.player.position.x > 850 && key === "e") {
+    if (key === "e" && this.#gate.contains(this.player.position)) {
       this.onEnterGate();
     }
     this.player.keyUp(key);

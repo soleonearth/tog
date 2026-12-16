@@ -1,4 +1,6 @@
-import KeyframedAnimation, { lerp } from "./animation.js";
+import { keyframeClip, lerp } from "./animation.js";
+
+/** @import { AnimationClip } from "./animation.js"; */
 
 /** @typedef {{ opacity?: number; x?: number; y?: number }} TextPose */
 /** @typedef {TextPose & { duration: number }} TextEffect */
@@ -20,7 +22,7 @@ const timeEpsilon = 1e-9;
  * @param {TextEffect | undefined} effect
  * @param {string} label
  * @param {boolean} loop
- * @returns {{ opacity: number; x: number; y: number; curve: KeyframedAnimation<number> } | undefined}
+ * @returns {{ opacity: number; x: number; y: number; curve: AnimationClip<number> } | undefined}
  */
 function makeEffect(effect, label, loop) {
   if (!effect) return;
@@ -42,7 +44,7 @@ function makeEffect(effect, label, loop) {
       ]
     : [{ time: 0, value: 1 }, { time: duration, value: 0 }];
 
-  return { opacity, x, y, curve: new KeyframedAnimation(frames, lerp) };
+  return { opacity, x, y, curve: keyframeClip(frames, lerp) };
 }
 
 /**

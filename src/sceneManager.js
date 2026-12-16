@@ -1,4 +1,5 @@
 import Camera from "./camera.js";
+import Tween from "./tween.js";
 
 /** @import Scene from "./scene.js"; */
 
@@ -11,7 +12,7 @@ import Camera from "./camera.js";
  * @typedef {{
  *   destination: ActiveScene;
  *   halfDuration: number;
- *   elapsed: number;
+ *   opacity: Tween;
  *   revealing: boolean;
  * }} SceneFade
  */
@@ -60,11 +61,7 @@ class SceneManager {
   }
 
   get fadeOpacity() {
-    const fade = this.#fade;
-    if (!fade) return 0;
-
-    const progress = fade.elapsed / fade.halfDuration;
-    return fade.revealing ? 1 - progress : progress;
+    return this.#fade?.opacity.value ?? 0;
   }
 
   /** @param {number} dt */
@@ -87,7 +84,9 @@ class SceneManager {
       return;
     }
 
-    this.#fade = { destination, halfDuration, elapsed: 0, revealing: false };
+    const opacity = new Tween(0);
+    opacity.tweenTo(1, halfDuration);
+    this.#fade = { destination, halfDuration, opacity, revealing: false };
   }
 
   /**
@@ -95,8 +94,8 @@ class SceneManager {
    * @param {SceneFade} fade
    */
   #updateFade(dt, fade) {
-    fade.elapsed = Math.min(fade.elapsed + dt, fade.halfDuration);
-    if (fade.elapsed < fade.halfDuration) return;
+    fade.opacity.update(dt);
+    if (!fade.opacity.finished) return;
 
     if (fade.revealing) {
       this.#fade = null;
@@ -104,7 +103,7 @@ class SceneManager {
     }
 
     fade.revealing = true;
-    fade.elapsed = 0;
+    fade.opacity.tweenTo(0, fade.halfDuration);
     this.#activate(fade.destination);
   }
 

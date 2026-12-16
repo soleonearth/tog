@@ -1,17 +1,30 @@
 import Sprite from "./sprite.js";
+import { defineSpriteClips } from "./spriteClips.js";
 import Vec2 from "./vec2.js";
 
 /** @import AssetStore from "./assets/store.js"; */
+/** @import { PlaybackHooks } from "./animation.js"; */
+
+const playerClips = defineSpriteClips({
+  idle: { row: 0, frameCount: 6, frameSeconds: 0.1, loop: true },
+  walk: { row: 1, frameCount: 7, frameSeconds: 0.1, loop: true },
+  attack_0: { row: 2, frameCount: 6, frameSeconds: 0.1 },
+  attack_1: { row: 3, frameCount: 6, frameSeconds: 0.1 },
+  // The old ten-frame clip ended with a transparent frame beyond the atlas.
+  attack_2: { row: 4, frames: [0, 1, 2, 3, 4, 5, 6, 7, 8, null], frameSeconds: 0.1 },
+  hurt: { row: 5, frameCount: 4, frameSeconds: 0.1 },
+  death: { row: 6, frameCount: 4, frameSeconds: 0.1 },
+});
 
 class Player {
-  /** @type {Sprite} */
+  /** @type {Sprite<keyof typeof playerClips>} */
   sprite;
   /** @type {Vec2} */
   position = new Vec2(0, 0);
 
   static speed = 200;
 
-  /** @type {"idle" | "walking" | "walking"} */
+  /** @type {"idle" | "walking"} */
   state = "idle";
 
   /** @type {"left" | "right"} */
@@ -29,45 +42,13 @@ class Player {
   };
   static center = Player.hitbox.from.add(Player.hitbox.to).scale(0.5);
   static feet = new Vec2(this.center.x, this.center.y + 35);
-  /** @type {{ name: string; frameCount: number }[]} */
-  static states = [
-    {
-      name: "idle",
-      frameCount: 6,
-    },
-    {
-      name: "walk",
-      frameCount: 7,
-    },
-    {
-      name: "attack_0",
-      frameCount: 6,
-    },
-    {
-      name: "attack_1",
-      frameCount: 6,
-    },
-    {
-      name: "attack_2",
-      frameCount: 10,
-    },
-    {
-      name: "hurt",
-      frameCount: 4,
-    },
-    {
-      name: "death",
-      frameCount: 4,
-    },
-  ];
-
   /** @param {AssetStore} assetStore */
   constructor(assetStore) {
     this.sprite = new Sprite(
       /** @type {HTMLImageElement} */ (assetStore.get("playerSprite")),
       new Vec2(100, 100),
-      6,
-      0.1,
+      playerClips,
+      "idle",
     );
   }
 
@@ -116,16 +97,12 @@ class Player {
     ctx.restore();
   }
 
-  /** @param {number} stateIdx */
-  setState(stateIdx) {
-    const state = Player.states[stateIdx];
-    this.sprite.setAnimation(stateIdx, state.frameCount);
-  }
-
-  /** @param {number} stateIdx */
-  playOnce(stateIdx) {
-    const state = Player.states[stateIdx];
-    this.sprite.playOnce(stateIdx, state.frameCount);
+  /**
+   * @param {keyof typeof playerClips} name
+   * @param {PlaybackHooks} [options]
+   */
+  playOnce(name, options) {
+    this.sprite.playOnce(name, options);
   }
 
   updateMovement() {
@@ -135,12 +112,12 @@ class Player {
 
     if (!key) {
       this.state = "idle";
-      this.setState(0);
+      this.sprite.play("idle");
       return;
     }
 
     this.state = "walking";
-    this.setState(1);
+    this.sprite.play("walk");
     this.facing = key === "a" || key === "ArrowLeft" ? "left" : "right";
   }
 

@@ -1,72 +1,54 @@
+import { AnimationPlayback } from "./animation.js";
+
 /** @import Vec2 from "./vec2.js"; */
+/** @import { PlaybackHooks, PlaybackOptions } from "./animation.js"; */
+/** @import { SpriteClip, SpriteFrame } from "./spriteClips.js"; */
 
+/** @template {string} Name */
 class Sprite {
-  /** @type {HTMLImageElement} */
-  image;
-
-  /** @type {Vec2} */
-  frameSize;
-  /** @type {number} */
-  frameDuration;
-
-  /** @type {Animation} */
-  animation;
-
-  /**
-   * @type {Animation | null}
-   */
-  oneShot = null;
+  /** @type {Readonly<Record<Name, SpriteClip>>} */
+  #clips;
+  /** @type {Name} */
+  #baseName;
+  /** @type {AnimationPlayback<SpriteFrame | null>} */
+  #base;
+  /** @type {AnimationPlayback<SpriteFrame | null> | null} */
+  #oneShot = null;
 
   /**
    * @param {HTMLImageElement} image
    * @param {Vec2} frameSize
-   * @param {number} frameCount
-   * @param {number} frameDuration
+   * @param {Readonly<Record<Name, SpriteClip>>} clips
+   * @param {NoInfer<Name>} initialClip
    */
-  constructor(image, frameSize, frameCount, frameDuration) {
+  constructor(image, frameSize, clips, initialClip) {
+    if (!Number.isInteger(frameSize.x) || frameSize.x <= 0 || !Number.isInteger(frameSize.y) || frameSize.y <= 0) {
+      throw new Error("Invalid sprite frame size");
+    }
+    const width = image.naturalWidth || image.width;
+    const height = image.naturalHeight || image.height;
+    for (const name of /** @type {Name[]} */ (Object.keys(clips))) {
+      const { rows, columns } = clips[name];
+      if (columns * frameSize.x > width || rows * frameSize.y > height) {
+        throw new Error(`Sprite clip "${name}" extends beyond the atlas`);
+      }
+    }
+
     this.image = image;
-
     this.frameSize = frameSize;
-    this.frameDuration = frameDuration;
-
-    this.animation = new Animation(0, frameCount);
+    this.#clips = clips;
+    this.#baseName = initialClip;
+    this.#base = new AnimationPlayback(this.#getClip(initialClip));
   }
 
   /** @param {number} dt */
   update(dt) {
-    if (this.oneShot) {
-      const result = this.processAnimation(this.oneShot, dt, true);
-      if (!result.finished) return;
-
-      this.oneShot = null;
-      dt = result.timeRemaining;
+    if (this.#oneShot) {
+      dt = this.#oneShot.update(dt);
+      if (this.#oneShot) return;
     }
 
-    this.processAnimation(this.animation, dt, false);
-  }
-
-  /**
-   * @param {Animation} animation
-   * @param {number} dt
-   * @param {boolean} once
-   * @returns {{ finished: boolean, timeRemaining: number }}
-   */
-  processAnimation(animation, dt, once) {
-    animation.elapsedTime += dt;
-
-    while (animation.elapsedTime >= this.frameDuration) {
-      animation.elapsedTime -= this.frameDuration;
-      animation.currentFrame++;
-      if (animation.currentFrame >= animation.frameCount) {
-        if (once) {
-          return { finished: true, timeRemaining: animation.elapsedTime };
-        } else {
-          animation.currentFrame = 0;
-        }
-      }
-    }
-
-    return { finished: false, timeRemaining: animation.elapsedTime };
+    this.#base.update(dt);
   }
 
   /**
@@ -76,20 +58,17 @@ class Sprite {
    * @param {boolean} [flip]
    */
   render(ctx, pos, size, flip = false) {
-    const animation = this.oneShot ?? this.animation;
-    const sx =
-      (animation.startColumn + animation.currentFrame) * this.frameSize.x;
-    const sy = animation.row * this.frameSize.y;
+    const frame = (this.#oneShot ?? this.#base).value;
+    if (!frame) return;
 
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-
     ctx.translate(pos.x, pos.y);
     ctx.scale(flip ? -1 : 1, 1);
     ctx.drawImage(
       this.image,
-      sx,
-      sy,
+      frame.column * this.frameSize.x,
+      frame.row * this.frameSize.y,
       this.frameSize.x,
       this.frameSize.y,
       -size.x / 2,
@@ -101,52 +80,44 @@ class Sprite {
   }
 
   /**
-   * @param {number} row
-   * @param {number} frameCount
-   * @param {number} [startColumn]
+   * Repeating the current name leaves its playhead where it is.
+   * @param {Name} name
+   * @param {PlaybackOptions} [options]
    */
-  setAnimation(row, frameCount, startColumn = 0) {
-    if (
-      this.animation.row === row &&
-      this.animation.startColumn === startColumn
-    )
-      return;
+  play(name, options) {
+    if (name === this.#baseName) return;
 
-    this.animation = new Animation(row, frameCount, startColumn);
+    const next = new AnimationPlayback(this.#getClip(name), options);
+    this.#base.cancel();
+    this.#base = next;
+    this.#baseName = name;
   }
 
   /**
-   * @param {number} row
-   * @param {number} frameCount
-   * @param {number} [startColumn]
+   * A one-shot pauses the base playhead. The completion callback can start another clip.
+   * @param {Name} name
+   * @param {PlaybackHooks} [options]
    */
-  playOnce(row, frameCount, startColumn = 0) {
-    if (this.oneShot) return;
-    this.oneShot = new Animation(row, frameCount, startColumn);
-  }
-}
+  playOnce(name, options) {
+    if (this.#oneShot) return;
 
-class Animation {
-  /** @type {number} */
-  row;
-  /** @type {number} */
-  startColumn;
-  /** @type {number} */
-  frameCount;
-  /** @type {number} */
-  currentFrame = 0;
-  /** @type {number} */
-  elapsedTime = 0;
+    this.#oneShot = new AnimationPlayback(this.#getClip(name), {
+      ...options,
+      loop: false,
+      onComplete: () => {
+        this.#oneShot = null;
+        options?.onComplete?.();
+      },
+    });
+  }
 
   /**
-   * @param {number} row
-   * @param {number} frameCount
-   * @param {number} [startColumn]
+   * @param {Name} name
+   * @returns {SpriteClip["clip"]}
    */
-  constructor(row, frameCount, startColumn = 0) {
-    this.row = row;
-    this.frameCount = frameCount;
-    this.startColumn = startColumn;
+  #getClip(name) {
+    if (!Object.hasOwn(this.#clips, name)) throw new Error(`Unknown sprite clip "${name}"`);
+    return this.#clips[name].clip;
   }
 }
 
