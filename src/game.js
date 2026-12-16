@@ -27,18 +27,20 @@ function createScenes() {
     },
     rachel: {
       create: (exit) => scene002Rachel(assets, exit("finished")),
-      exits: { finished: { to: "into-the-tower" } },
+      exits: { finished: { to: "into-the-tower", spawn: "entry" } },
     },
     "into-the-tower": {
-      create: (exit) => new Scene003IntoTheTower(assets, exit("enter-gate")),
+      create: (exit, { spawn }) => new Scene003IntoTheTower(assets, exit("enter-gate"), spawn),
+      spawns: { entry: { x: 0, y: 0 } },
       exits: { "enter-gate": { to: "headons-intro" } },
     },
     "headons-intro": {
       create: (exit) => scene004HeadonsIntro(assets, exit("finished")),
-      exits: { finished: { to: "headons-floor" } },
+      exits: { finished: { to: "headons-floor", spawn: "entry" } },
     },
     "headons-floor": {
-      create: () => new Scene005HeadonsFloor(assets),
+      create: (_exit, { spawn }) => new Scene005HeadonsFloor(assets, spawn),
+      spawns: { entry: { x: 0, y: 0 } },
     },
   };
 }

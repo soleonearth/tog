@@ -20,7 +20,7 @@ class Player {
   /** @type {Sprite<keyof typeof playerClips>} */
   sprite;
   /** @type {Vec2} */
-  position = new Vec2(0, 0);
+  position;
 
   static speed = 200;
 
@@ -42,8 +42,12 @@ class Player {
   };
   static center = Player.hitbox.from.add(Player.hitbox.to).scale(0.5);
   static feet = new Vec2(this.center.x, this.center.y + 35);
-  /** @param {AssetStore} assetStore */
-  constructor(assetStore) {
+  /**
+   * @param {AssetStore} assetStore
+   * @param {Readonly<Pick<Vec2, "x" | "y">>} [spawn]
+   */
+  constructor(assetStore, spawn) {
+    this.position = new Vec2(spawn?.x ?? 0, spawn?.y ?? 0);
     this.sprite = new Sprite(
       /** @type {HTMLImageElement} */ (assetStore.get("playerSprite")),
       new Vec2(100, 100),

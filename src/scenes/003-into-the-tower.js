@@ -7,6 +7,7 @@ import floorBackdrop from "./floorBackdrop.js";
 /** @import AssetStore from "../assets/store.js"; */
 /** @import Vec2 from "../vec2.js"; */
 /** @import Camera from "../camera.js"; */
+/** @import { SpawnPoint } from "../sceneManager.js"; */
 
 class Scene003IntoTheTower extends Scene {
   /** @type {Scene["layers"]} */
@@ -30,10 +31,11 @@ class Scene003IntoTheTower extends Scene {
   /**
    * @param {AssetStore} assetStore
    * @param {() => void} onEnterGate
+   * @param {SpawnPoint} [spawn]
    */
-  constructor(assetStore, onEnterGate) {
+  constructor(assetStore, onEnterGate, spawn) {
     super();
-    this.player = new Player(assetStore);
+    this.player = new Player(assetStore, spawn);
     this.onEnterGate = onEnterGate;
   }
 

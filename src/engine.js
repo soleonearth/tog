@@ -13,10 +13,11 @@ class Engine {
    * @param {HTMLCanvasElement} canvas
    * @param {SceneRegistry} scenes
    * @param {string} startId
+   * @param {string} [startSpawn]
    */
-  constructor(canvas, scenes, startId) {
+  constructor(canvas, scenes, startId, startSpawn) {
     this.renderer = new Renderer(canvas);
-    this.scenes = new SceneManager(scenes, startId);
+    this.scenes = new SceneManager(scenes, startId, startSpawn);
     this.attachEventListeners();
   }
 
