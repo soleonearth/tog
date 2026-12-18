@@ -26,6 +26,10 @@ class Vec2 {
   copy(): Vec2 {
     return new Vec2(this.x, this.y);
   }
+
+  static lerp(a: Vec2, b: Vec2, t: number) {
+    return new Vec2(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
+  }
 }
 
 export default Vec2;

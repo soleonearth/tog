@@ -8,14 +8,46 @@ import type RenderingContext from "../renderingContext";
 import type Camera from "../camera";
 import type { PlayerSpriteAssets } from "../player";
 import type { SpawnPoint } from "../sceneManager";
+import { AnimationClip, defineClip, keyframeClip, lerp } from "../animation";
 
 class Scene003IntoTheTower extends Scene {
   override readonly layers: Scene["layers"] = [
     floorBackdrop,
-    { id: "movement-hint", space: "world", draw: (_viewport, ctx) => this.#drawMovementHint(ctx) },
-    { id: "gate-hint", space: "world", draw: (_viewport, ctx) => this.#drawGateHint(ctx) },
-    { id: "room-geometry", space: "world", draw: (_viewport, ctx) => this.#drawGeometry(ctx) },
-    { id: "player", space: "world", draw: (_viewport, ctx) => this.player.render(ctx) },
+    {
+      id: "movement-hint",
+      space: "world",
+      draw: (_viewport, ctx) => this.#drawMovementHint(ctx),
+    },
+    {
+      id: "gate-hint",
+      space: "world",
+      draw: (_viewport, ctx) => this.#drawGateHint(ctx),
+    },
+    {
+      id: "walls",
+      space: "world",
+      draw: (_viewport, ctx) => this.#drawWalls(ctx),
+    },
+    {
+      id: "gate-left",
+      space: "world",
+      draw: (_viewport, ctx) => this.#drawGateLeft(ctx),
+    },
+    {
+      id: "player",
+      space: "world",
+      draw: (_viewport, ctx) => this.player.render(ctx),
+    },
+    {
+      id: "gate-left",
+      space: "world",
+      draw: (_viewport, ctx) => this.#drawGateRight(ctx),
+    },
+    {
+      id: "end-wall",
+      space: "world",
+      draw: (_viewport, ctx) => this.#drawEndWall(ctx),
+    },
   ];
 
   readonly player: Player;
@@ -26,21 +58,52 @@ class Scene003IntoTheTower extends Scene {
     onEnter: () => this.#gateHintOpacity.tweenTo(1, 0.3),
     onLeave: () => this.#gateHintOpacity.tweenTo(0, 0.3),
   });
+  #gateInside = new Vec2(1400, 0);
+  #gateOpeningAnimation?: {
+    elapsed: number;
+    clip: AnimationClip<{
+      openness: number;
+      position: Vec2;
+      sprite: "walk" | "idle";
+    }>;
+  };
 
-  constructor(assetStore: PlayerSpriteAssets, onEnterGate: () => void, spawn?: SpawnPoint) {
+  constructor(
+    assetStore: PlayerSpriteAssets,
+    onEnterGate: () => void,
+    spawn?: SpawnPoint,
+  ) {
     super();
     this.player = new Player(assetStore, spawn);
     this.onEnterGate = onEnterGate;
   }
 
   override update(dt: number, camera: Camera): void {
+    if (this.#gateOpeningAnimation) {
+      this.#gateOpeningAnimation.elapsed += dt;
+      const sampled = this.#gateOpeningAnimation.clip.sample(
+        this.#gateOpeningAnimation.elapsed,
+      );
+      this.player.position.x = sampled.position.x;
+      this.player.position.y = sampled.position.y;
+      if (this.player.state !== sampled.sprite) {
+        this.player.sprite.play(sampled.sprite);
+      }
+      if (
+        this.#gateOpeningAnimation.elapsed >=
+        this.#gateOpeningAnimation.clip.duration
+      ) {
+        return this.onEnterGate();
+      }
+    } else {
+      if (this.player.position.x + Player.hitbox.from.x < -500) {
+        this.player.position.x = -Player.hitbox.from.x - 500;
+      }
+      if (this.player.position.x + Player.hitbox.to.x > 1000) {
+        this.player.position.x = 1000 - Player.hitbox.to.x;
+      }
+    }
     this.player.update(dt);
-    if (this.player.position.x + Player.hitbox.from.x < -500) {
-      this.player.position.x = -Player.hitbox.from.x - 500;
-    }
-    if (this.player.position.x + Player.hitbox.to.x > 1000) {
-      this.player.position.x = 1000 - Player.hitbox.to.x;
-    }
     camera.updateTarget(this.player.position, dt);
     this.#gate.update(this.player.position);
     this.#gateHintOpacity.update(dt);
@@ -74,18 +137,102 @@ class Scene003IntoTheTower extends Scene {
     ctx.fillText("E", new Vec2(900, -145));
   }
 
-  #drawGeometry(ctx: RenderingContext): void {
+  #drawGateLeft(ctx: RenderingContext): void {
+    // gate
+    const gateWidth = 300;
+    const gateHeight = 430;
+    const padding = 10;
+    const gateOpen = this.#gateOpeningAnimation
+      ? this.#gateOpeningAnimation.clip.sample(
+          this.#gateOpeningAnimation.elapsed,
+        ).openness
+      : 0;
+    ctx.save();
+    ctx.translate(new Vec2(1000, 50));
+    ctx.fillStyle = "gray";
+    ctx.fillRect(
+      new Vec2(0, -(gateHeight + 2 * padding)),
+      new Vec2(gateWidth, gateHeight),
+    );
+    ctx.fillStyle = "#1e1e1e";
+    ctx.fillRect(
+      new Vec2(padding, -gateHeight - padding),
+      new Vec2(gateWidth - 2 * padding, gateHeight - 2 * padding),
+    );
+    ctx.fillStyle = "gray";
+    ctx.fillRect(
+      new Vec2(
+        lerp(gateWidth * 0.5 - padding, padding, gateOpen),
+        -(gateHeight + 2 * padding),
+      ),
+      new Vec2(
+        lerp(2 * padding, gateWidth - 2 * padding, gateOpen),
+        gateHeight,
+      ),
+    );
+    if (gateOpen > 0.0001) {
+      ctx.fillStyle = "black";
+      ctx.fillRect(
+        new Vec2(
+          lerp(gateWidth * 0.5, 2 * padding, gateOpen),
+          -gateHeight - padding,
+        ),
+        new Vec2(
+          lerp(0, gateWidth - 4 * padding, gateOpen),
+          gateHeight - 2 * padding,
+        ),
+      );
+    }
+    ctx.restore();
+  }
+
+  #drawGateRight(ctx: RenderingContext): void {
+    // gate
+    const gateWidth = 300;
+    const gateHeight = 430;
+    const padding = 10;
+
+    const gateOpen = this.#gateOpeningAnimation
+      ? this.#gateOpeningAnimation.clip.sample(
+          this.#gateOpeningAnimation.elapsed,
+        ).openness
+      : 0;
+
+    ctx.save();
+    ctx.translate(new Vec2(1000, 50));
+    ctx.fillStyle = "gray";
+    ctx.fillRect(
+      new Vec2(
+        lerp(gateWidth * 0.5, gateWidth - 2 * padding, gateOpen),
+        -(gateHeight + 2 * padding),
+      ),
+      new Vec2(lerp(gateWidth * 0.5, 2 * padding, gateOpen), gateHeight),
+    );
+    ctx.fillStyle = "#1e1e1e";
+    ctx.fillRect(
+      new Vec2(
+        lerp(gateWidth * 0.5 + padding, gateWidth - padding, gateOpen),
+        -(gateHeight + padding),
+      ),
+      new Vec2(
+        lerp((gateWidth - 4 * padding) * 0.5, 0, gateOpen),
+        gateHeight - 2 * padding,
+      ),
+    );
+    ctx.restore();
+  }
+
+  #drawWalls(ctx: RenderingContext): void {
     // left & right wall
     ctx.fillStyle = "#1e1e1e";
     ctx.fillRect(new Vec2(-10000, -10000), new Vec2(10000 - 500, 100000));
     ctx.fillRect(new Vec2(1000, -10000), new Vec2(10000 - 500, 100000));
-    // gate
-    ctx.fillStyle = "gray";
-    ctx.fillRect(new Vec2(1000, -400), new Vec2(300, 430));
+  }
+
+  #drawEndWall(ctx: RenderingContext): void {
+    // left & right wall
     ctx.fillStyle = "#1e1e1e";
-    ctx.fillRect(new Vec2(1010, -390), new Vec2(280, 410));
-    ctx.fillStyle = "gray";
-    ctx.fillRect(new Vec2(1145, -390), new Vec2(10, 410));
+    ctx.fillRect(new Vec2(1300, -10000), new Vec2(10000 - 500, 100000));
   }
 
   drawArrow(
@@ -114,14 +261,18 @@ class Scene003IntoTheTower extends Scene {
     const headAngle = Math.PI / 6;
     ctx.beginPath();
     ctx.moveTo(to);
-    ctx.lineTo(new Vec2(
-      to.x - headLen * Math.cos(angle - headAngle),
-      to.y - headLen * Math.sin(angle - headAngle),
-    ));
-    ctx.lineTo(new Vec2(
-      to.x - headLen * Math.cos(angle + headAngle),
-      to.y - headLen * Math.sin(angle + headAngle),
-    ));
+    ctx.lineTo(
+      new Vec2(
+        to.x - headLen * Math.cos(angle - headAngle),
+        to.y - headLen * Math.sin(angle - headAngle),
+      ),
+    );
+    ctx.lineTo(
+      new Vec2(
+        to.x - headLen * Math.cos(angle + headAngle),
+        to.y - headLen * Math.sin(angle + headAngle),
+      ),
+    );
     ctx.closePath();
     ctx.fill();
 
@@ -131,14 +282,55 @@ class Scene003IntoTheTower extends Scene {
   override onClick(_pos: Vec2, _left: boolean): void {}
 
   override keyUp(key: string): void {
+    if (this.#gateOpeningAnimation) return;
     if (key === "e" && this.#gate.contains(this.player.position)) {
-      this.onEnterGate();
+      this.#triggerEndAnimation();
     }
     this.player.keyUp(key);
   }
 
   override keyDown(key: string): boolean {
+    if (this.#gateOpeningAnimation) return false;
     return this.player.keyDown(key);
+  }
+
+  #createGateOpeningAnimation(): AnimationClip<{
+    openness: number;
+    position: Vec2;
+    sprite: "walk" | "idle";
+  }> {
+    const door = keyframeClip(
+      [
+        { time: 0, value: 0 },
+        { time: 1.0, value: 0.8 },
+      ],
+      lerp,
+    );
+
+    const walk = keyframeClip(
+      [
+        { time: 1, value: this.player.position.copy() },
+        { time: 5, value: this.#gateInside.copy() },
+      ],
+      Vec2.lerp,
+    );
+
+    return defineClip(5, (time) => ({
+      openness: door.sample(time),
+      position: walk.sample(time),
+      sprite: time >= 1 && time < 2 ? "walk" : "idle",
+    }));
+  }
+
+  #triggerEndAnimation() {
+    this.#gateOpeningAnimation = {
+      elapsed: 0,
+      clip: this.#createGateOpeningAnimation(),
+    };
+    this.#gateHintOpacity.tweenTo(0, 0.3);
+    this.player.pressedKeys.clear();
+    this.player.updateMovement();
+    this.player.facing = "right";
   }
 }
 
