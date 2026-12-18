@@ -4,7 +4,10 @@ import type { AssetProgress } from "./asset";
 class FontAsset extends Asset<FontFace> {
   readonly url: string;
 
-  constructor(url: string, readonly family = "m5x7") {
+  constructor(
+    url: string,
+    readonly family = "m5x7",
+  ) {
     super();
     this.url = url;
   }

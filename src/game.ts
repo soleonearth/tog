@@ -9,11 +9,7 @@ import Scene005HeadonsFloor from "./scenes/005-headons-floor";
 import type { SceneRegistry } from "./sceneManager";
 
 export type GameSceneId =
-  | "opening"
-  | "rachel"
-  | "into-the-tower"
-  | "headons-intro"
-  | "headons-floor";
+  "opening" | "rachel" | "into-the-tower" | "headons-intro" | "headons-floor";
 
 function createGame() {
   const manifest = {
@@ -35,7 +31,8 @@ function createGame() {
     },
     "into-the-tower": {
       assets: ["font", "playerSprite"],
-      create: (exit, { spawn }) => new Scene003IntoTheTower(assets, exit("enter-gate"), spawn),
+      create: (exit, { spawn }) =>
+        new Scene003IntoTheTower(assets, exit("enter-gate"), spawn),
       spawns: { entry: { x: 0, y: 0 } },
       exits: { "enter-gate": { to: "headons-intro" } },
     },

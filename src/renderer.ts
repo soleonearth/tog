@@ -25,30 +25,50 @@ class Renderer {
     this.ctx = new RenderingContext(ctx);
   }
 
-  render(layers: readonly RenderLayer[], camera: Camera, fadeOpacity = 0): void {
+  render(
+    layers: readonly RenderLayer[],
+    camera: Camera,
+    fadeOpacity = 0,
+  ): void {
     const viewport = { width: window.innerWidth, height: window.innerHeight };
-    if (this.canvas.width !== viewport.width) this.canvas.width = viewport.width;
-    if (this.canvas.height !== viewport.height) this.canvas.height = viewport.height;
+    if (this.canvas.width !== viewport.width)
+      this.canvas.width = viewport.width;
+    if (this.canvas.height !== viewport.height)
+      this.canvas.height = viewport.height;
 
-    this.ctx.clearRect(new Vec2(0, 0), new Vec2(viewport.width, viewport.height));
+    this.ctx.clearRect(
+      new Vec2(0, 0),
+      new Vec2(viewport.width, viewport.height),
+    );
     for (const layer of layers) {
       this.#drawLayer(layer, viewport, camera);
     }
 
     if (fadeOpacity > 0) {
-      this.#drawLayer({
-        id: "transition-fade",
-        space: "screen",
-        draw({ width, height }, ctx) {
-          ctx.globalAlpha = fadeOpacity;
-          ctx.fillStyle = "black";
-          ctx.fillRect(new Vec2(-width / 2, -height / 2), new Vec2(width, height));
+      this.#drawLayer(
+        {
+          id: "transition-fade",
+          space: "screen",
+          draw({ width, height }, ctx) {
+            ctx.globalAlpha = fadeOpacity;
+            ctx.fillStyle = "black";
+            ctx.fillRect(
+              new Vec2(-width / 2, -height / 2),
+              new Vec2(width, height),
+            );
+          },
         },
-      }, viewport, camera);
+        viewport,
+        camera,
+      );
     }
   }
 
-  #drawLayer(layer: RenderLayer, viewport: RenderViewport, camera: Camera): void {
+  #drawLayer(
+    layer: RenderLayer,
+    viewport: RenderViewport,
+    camera: Camera,
+  ): void {
     const ctx = this.ctx;
     ctx.save();
     try {

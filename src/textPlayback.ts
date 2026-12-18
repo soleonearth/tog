@@ -10,9 +10,15 @@ type TextSpan = {
   enter?: TextEffect;
   idle?: TextEffect;
 };
-export type TextPage = string | { id?: string; spans: readonly TextSpan[]; instant?: boolean };
+export type TextPage =
+  string | { id?: string; spans: readonly TextSpan[]; instant?: boolean };
 
-type PreparedEffect = { opacity: number; x: number; y: number; curve: AnimationClip<number> };
+type PreparedEffect = {
+  opacity: number;
+  x: number;
+  y: number;
+  curve: AnimationClip<number>;
+};
 type PreparedSpan = {
   offset: number;
   length: number;
@@ -35,16 +41,26 @@ type TextSample = { length: number; opacity: number; x: number; y: number };
 const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 const timeEpsilon = 1e-9;
 
-function makeEffect(effect: TextEffect | undefined, label: string, loop: boolean): PreparedEffect | undefined {
+function makeEffect(
+  effect: TextEffect | undefined,
+  label: string,
+  loop: boolean,
+): PreparedEffect | undefined {
   if (!effect) return;
 
   const { duration, opacity = 1, x = 0, y = 0 } = effect;
   if (
-    !Number.isFinite(duration) || duration <= 0 ||
-    !Number.isFinite(opacity) || opacity < 0 || opacity > 1 ||
-    !Number.isFinite(x) || !Number.isFinite(y)
+    !Number.isFinite(duration) ||
+    duration <= 0 ||
+    !Number.isFinite(opacity) ||
+    opacity < 0 ||
+    opacity > 1 ||
+    !Number.isFinite(x) ||
+    !Number.isFinite(y)
   ) {
-    throw new Error(`${label} has an invalid ${loop ? "idle" : "enter"} effect`);
+    throw new Error(
+      `${label} has an invalid ${loop ? "idle" : "enter"} effect`,
+    );
   }
 
   const frames = loop
@@ -53,13 +69,21 @@ function makeEffect(effect: TextEffect | undefined, label: string, loop: boolean
         { time: duration / 2, value: 1 },
         { time: duration, value: 0 },
       ]
-    : [{ time: 0, value: 1 }, { time: duration, value: 0 }];
+    : [
+        { time: 0, value: 1 },
+        { time: duration, value: 0 },
+      ];
 
   return { opacity, x, y, curve: keyframeClip(frames, lerp) };
 }
 
-function compilePage(page: TextPage, defaultDelay: number, pageIndex: number): PreparedPage {
-  const definition = typeof page === "string" ? { spans: [{ text: page }] } : page;
+function compilePage(
+  page: TextPage,
+  defaultDelay: number,
+  pageIndex: number,
+): PreparedPage {
+  const definition =
+    typeof page === "string" ? { spans: [{ text: page }] } : page;
   let text = "";
   let previousEnd = 0;
   let duration = 0;
@@ -67,7 +91,12 @@ function compilePage(page: TextPage, defaultDelay: number, pageIndex: number): P
   const spans = definition.spans.map((span, spanIndex) => {
     const { start = previousEnd, charDelay = defaultDelay } = span;
     const label = `Text page ${definition.id ?? pageIndex + 1}, span ${spanIndex + 1}`;
-    if (!Number.isFinite(start) || start < 0 || !Number.isFinite(charDelay) || charDelay < 0) {
+    if (
+      !Number.isFinite(start) ||
+      start < 0 ||
+      !Number.isFinite(charDelay) ||
+      charDelay < 0
+    ) {
       throw new Error(`${label} has invalid reveal timing`);
     }
 
@@ -78,19 +107,33 @@ function compilePage(page: TextPage, defaultDelay: number, pageIndex: number): P
 
     const enter = makeEffect(span.enter, label, false);
     const idle = makeEffect(span.idle, label, true);
-    const end = start + Math.max(
-      charDelay * (boundaries.length - 1),
-      enter?.curve.duration ?? 0,
-    );
+    const end =
+      start +
+      Math.max(charDelay * (boundaries.length - 1), enter?.curve.duration ?? 0);
     const offset = text.length;
     text += span.text;
     previousEnd = end;
     duration = Math.max(duration, end);
 
-    return { offset, length: span.text.length, boundaries, start, charDelay, end, enter, idle };
+    return {
+      offset,
+      length: span.text.length,
+      boundaries,
+      start,
+      charDelay,
+      end,
+      enter,
+      idle,
+    };
   });
 
-  return { text, spans, duration, instant: definition.instant ?? false, plain: typeof page === "string" };
+  return {
+    text,
+    spans,
+    duration,
+    instant: definition.instant ?? false,
+    plain: typeof page === "string",
+  };
 }
 
 class TextPlayback {
@@ -101,8 +144,14 @@ class TextPlayback {
   readonly #onComplete?: () => void;
   #completionNotified = false;
 
-  constructor(pages: readonly TextPage[], defaultDelay: number, onComplete?: () => void) {
-    this.#pages = pages.map((page, index) => compilePage(page, defaultDelay, index));
+  constructor(
+    pages: readonly TextPage[],
+    defaultDelay: number,
+    onComplete?: () => void,
+  ) {
+    this.#pages = pages.map((page, index) =>
+      compilePage(page, defaultDelay, index),
+    );
     this.#onComplete = onComplete;
   }
 
@@ -120,7 +169,12 @@ class TextPlayback {
 
   get ready() {
     const page = this.page;
-    return !page || page.instant || this.#skipped || this.#time + timeEpsilon >= page.duration;
+    return (
+      !page ||
+      page.instant ||
+      this.#skipped ||
+      this.#time + timeEpsilon >= page.duration
+    );
   }
 
   update(dt: number): void {
@@ -159,19 +213,22 @@ class TextPlayback {
     const settled = this.#skipped || this.page?.instant;
     if (settled) return { length: span.length, opacity: 1, x: 0, y: 0 };
 
-    if (this.#time + timeEpsilon < span.start) return { length: 0, opacity: 1, x: 0, y: 0 };
+    if (this.#time + timeEpsilon < span.start)
+      return { length: 0, opacity: 1, x: 0, y: 0 };
     const elapsed = Math.max(0, this.#time - span.start);
 
     const count = span.boundaries.length - 1;
     // Allow rounding at frame boundaries when accumulating fractional seconds.
-    const revealed = span.charDelay === 0
-      ? count
-      : Math.min(count, Math.floor(elapsed / span.charDelay + timeEpsilon));
+    const revealed =
+      span.charDelay === 0
+        ? count
+        : Math.min(count, Math.floor(elapsed / span.charDelay + timeEpsilon));
     const length = span.boundaries[revealed];
 
     const idleTime = this.#time - span.end;
     const effect = idleTime >= 0 ? span.idle : span.enter;
-    const time = idleTime >= 0 && effect ? idleTime % effect.curve.duration : elapsed;
+    const time =
+      idleTime >= 0 && effect ? idleTime % effect.curve.duration : elapsed;
     const amount = effect?.curve.sample(time) ?? 0;
 
     return {

@@ -8,35 +8,75 @@ class RenderingContext {
     this.#canvasContext = canvasContext;
   }
 
-  get fillStyle() { return this.#canvasContext.fillStyle; }
-  set fillStyle(value: CanvasRenderingContext2D["fillStyle"]) { this.#canvasContext.fillStyle = value; }
+  get fillStyle() {
+    return this.#canvasContext.fillStyle;
+  }
+  set fillStyle(value: CanvasRenderingContext2D["fillStyle"]) {
+    this.#canvasContext.fillStyle = value;
+  }
 
-  get strokeStyle() { return this.#canvasContext.strokeStyle; }
-  set strokeStyle(value: CanvasRenderingContext2D["strokeStyle"]) { this.#canvasContext.strokeStyle = value; }
+  get strokeStyle() {
+    return this.#canvasContext.strokeStyle;
+  }
+  set strokeStyle(value: CanvasRenderingContext2D["strokeStyle"]) {
+    this.#canvasContext.strokeStyle = value;
+  }
 
-  get globalAlpha() { return this.#canvasContext.globalAlpha; }
-  set globalAlpha(value: number) { this.#canvasContext.globalAlpha = value; }
+  get globalAlpha() {
+    return this.#canvasContext.globalAlpha;
+  }
+  set globalAlpha(value: number) {
+    this.#canvasContext.globalAlpha = value;
+  }
 
-  get imageSmoothingEnabled() { return this.#canvasContext.imageSmoothingEnabled; }
-  set imageSmoothingEnabled(value: boolean) { this.#canvasContext.imageSmoothingEnabled = value; }
+  get imageSmoothingEnabled() {
+    return this.#canvasContext.imageSmoothingEnabled;
+  }
+  set imageSmoothingEnabled(value: boolean) {
+    this.#canvasContext.imageSmoothingEnabled = value;
+  }
 
-  get font() { return this.#canvasContext.font; }
-  set font(value: string) { this.#canvasContext.font = value; }
+  get font() {
+    return this.#canvasContext.font;
+  }
+  set font(value: string) {
+    this.#canvasContext.font = value;
+  }
 
-  get textAlign() { return this.#canvasContext.textAlign; }
-  set textAlign(value: CanvasTextAlign) { this.#canvasContext.textAlign = value; }
+  get textAlign() {
+    return this.#canvasContext.textAlign;
+  }
+  set textAlign(value: CanvasTextAlign) {
+    this.#canvasContext.textAlign = value;
+  }
 
-  get textBaseline() { return this.#canvasContext.textBaseline; }
-  set textBaseline(value: CanvasTextBaseline) { this.#canvasContext.textBaseline = value; }
+  get textBaseline() {
+    return this.#canvasContext.textBaseline;
+  }
+  set textBaseline(value: CanvasTextBaseline) {
+    this.#canvasContext.textBaseline = value;
+  }
 
-  get lineWidth() { return this.#canvasContext.lineWidth; }
-  set lineWidth(value: number) { this.#canvasContext.lineWidth = value; }
+  get lineWidth() {
+    return this.#canvasContext.lineWidth;
+  }
+  set lineWidth(value: number) {
+    this.#canvasContext.lineWidth = value;
+  }
 
-  get lineCap() { return this.#canvasContext.lineCap; }
-  set lineCap(value: CanvasLineCap) { this.#canvasContext.lineCap = value; }
+  get lineCap() {
+    return this.#canvasContext.lineCap;
+  }
+  set lineCap(value: CanvasLineCap) {
+    this.#canvasContext.lineCap = value;
+  }
 
-  get lineJoin() { return this.#canvasContext.lineJoin; }
-  set lineJoin(value: CanvasLineJoin) { this.#canvasContext.lineJoin = value; }
+  get lineJoin() {
+    return this.#canvasContext.lineJoin;
+  }
+  set lineJoin(value: CanvasLineJoin) {
+    this.#canvasContext.lineJoin = value;
+  }
 
   save(): void {
     this.#canvasContext.save();
@@ -82,8 +122,21 @@ class RenderingContext {
     this.#canvasContext.lineTo(position.x, position.y);
   }
 
-  arc(center: Vec2, radius: number, startAngle: number, endAngle: number, counterclockwise = false): void {
-    this.#canvasContext.arc(center.x, center.y, radius, startAngle, endAngle, counterclockwise);
+  arc(
+    center: Vec2,
+    radius: number,
+    startAngle: number,
+    endAngle: number,
+    counterclockwise = false,
+  ): void {
+    this.#canvasContext.arc(
+      center.x,
+      center.y,
+      radius,
+      startAngle,
+      endAngle,
+      counterclockwise,
+    );
   }
 
   fill(): void {
@@ -108,22 +161,41 @@ class RenderingContext {
 
   drawImage(
     image: CanvasImageSource,
-    ...rect: [position: Vec2]
+    ...rect:
+      | [position: Vec2]
       | [position: Vec2, size: Vec2]
-      | [source: Vec2, sourceSize: Vec2, destination: Vec2, destinationSize: Vec2]
+      | [
+          source: Vec2,
+          sourceSize: Vec2,
+          destination: Vec2,
+          destinationSize: Vec2,
+        ]
   ): void {
     if (rect.length === 4) {
       const [source, sourceSize, destination, destinationSize] = rect;
       this.#canvasContext.drawImage(
         image,
-        source.x, source.y, sourceSize.x, sourceSize.y,
-        destination.x, destination.y, destinationSize.x, destinationSize.y,
+        source.x,
+        source.y,
+        sourceSize.x,
+        sourceSize.y,
+        destination.x,
+        destination.y,
+        destinationSize.x,
+        destinationSize.y,
       );
       return;
     }
 
     const [position, size] = rect;
-    if (size) this.#canvasContext.drawImage(image, position.x, position.y, size.x, size.y);
+    if (size)
+      this.#canvasContext.drawImage(
+        image,
+        position.x,
+        position.y,
+        size.x,
+        size.y,
+      );
     else this.#canvasContext.drawImage(image, position.x, position.y);
   }
 }

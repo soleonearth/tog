@@ -8,24 +8,37 @@ import type Scene from "./scene";
 export type SpawnPoint = Readonly<{ x: number; y: number }>;
 export type SceneSpawn = Readonly<SpawnPoint & { name: string }>;
 export type SceneEntry = Readonly<{ spawn?: SceneSpawn }>;
-export type SceneRoute<Id extends string = string> = Readonly<{ to: Id; spawn?: string; fadeSeconds?: number }>;
+export type SceneRoute<Id extends string = string> = Readonly<{
+  to: Id;
+  spawn?: string;
+  fadeSeconds?: number;
+}>;
 
 /** A condition reads game progress when an exit is requested. */
-export type SceneBranch<Id extends string = string> = SceneRoute<Id> & { when: () => boolean };
-export type SceneExit<Id extends string = string> = SceneRoute<Id> | {
-  branches: readonly SceneBranch<Id>[];
-  fallback: SceneRoute<Id>;
+export type SceneBranch<Id extends string = string> = SceneRoute<Id> & {
+  when: () => boolean;
 };
+export type SceneExit<Id extends string = string> =
+  | SceneRoute<Id>
+  | {
+      branches: readonly SceneBranch<Id>[];
+      fallback: SceneRoute<Id>;
+    };
 export type BindExit = (name: string) => () => void;
-export type SceneDefinition<Id extends string = string, AssetKey extends string = string> = {
+export type SceneDefinition<
+  Id extends string = string,
+  AssetKey extends string = string,
+> = {
   create: (bindExit: BindExit, entry: SceneEntry) => Scene;
   assets?: readonly AssetKey[];
   exits?: Readonly<Record<string, SceneExit<Id>>>;
   spawns?: Readonly<Record<string, SpawnPoint>>;
   defaultSpawn?: string;
 };
-export type SceneRegistry<Id extends string = string, AssetKey extends string = string> =
-  Readonly<Record<Id, SceneDefinition<NoInfer<Id>, AssetKey>>>;
+export type SceneRegistry<
+  Id extends string = string,
+  AssetKey extends string = string,
+> = Readonly<Record<Id, SceneDefinition<NoInfer<Id>, AssetKey>>>;
 
 type ActiveScene<Id extends string> = Readonly<{
   id: Id;
@@ -49,7 +62,10 @@ type SceneTransition<Id extends string> = {
   phase: TransitionPhase;
 };
 
-class SceneManager<SceneId extends string = string, AssetKey extends string = string> {
+class SceneManager<
+  SceneId extends string = string,
+  AssetKey extends string = string,
+> {
   readonly #registry: SceneRegistry<SceneId, AssetKey>;
   readonly #assets?: SceneAssets<AssetKey>;
   readonly #loadingCamera = new Camera();
@@ -69,7 +85,8 @@ class SceneManager<SceneId extends string = string, AssetKey extends string = st
     for (const id of Object.keys(registry) as SceneId[]) {
       const definition = registry[id];
       for (const name of definition.assets ?? []) {
-        if (!assets?.has(name)) throw new Error(`Scene "${id}" requires unknown asset "${name}"`);
+        if (!assets?.has(name))
+          throw new Error(`Scene "${id}" requires unknown asset "${name}"`);
       }
       for (const [name, { x, y }] of Object.entries(definition.spawns ?? {})) {
         if (!name.trim() || !Number.isFinite(x) || !Number.isFinite(y)) {
@@ -77,7 +94,12 @@ class SceneManager<SceneId extends string = string, AssetKey extends string = st
         }
       }
       if (definition.defaultSpawn !== undefined) {
-        resolveSpawn(definition, definition.defaultSpawn, `Scene "${id}" default`, id);
+        resolveSpawn(
+          definition,
+          definition.defaultSpawn,
+          `Scene "${id}" default`,
+          id,
+        );
       }
 
       for (const [name, exit] of Object.entries(definition.exits ?? {})) {
@@ -85,7 +107,8 @@ class SceneManager<SceneId extends string = string, AssetKey extends string = st
         if ("branches" in exit) {
           exit.branches.forEach((branch, index) => {
             const branchLabel = `${label} branch ${index + 1}`;
-            if (typeof branch.when !== "function") throw new Error(`${branchLabel} needs a condition`);
+            if (typeof branch.when !== "function")
+              throw new Error(`${branchLabel} needs a condition`);
             validateRoute(registry, branch, branchLabel);
           });
           validateRoute(registry, exit.fallback, `${label} fallback`);
@@ -106,7 +129,10 @@ class SceneManager<SceneId extends string = string, AssetKey extends string = st
   }
 
   get inputScene() {
-    return this.#visibleLoading ?? (this.#pending || this.#transition ? null : this.#active?.scene ?? null);
+    return (
+      this.#visibleLoading ??
+      (this.#pending || this.#transition ? null : (this.#active?.scene ?? null))
+    );
   }
 
   get renderView() {
@@ -119,7 +145,7 @@ class SceneManager<SceneId extends string = string, AssetKey extends string = st
   }
 
   get fadeOpacity() {
-    return this.#visibleLoading ? 0 : this.#transition?.opacity.value ?? 0;
+    return this.#visibleLoading ? 0 : (this.#transition?.opacity.value ?? 0);
   }
 
   get #visibleLoading(): LoadingScene | undefined {
@@ -146,10 +172,16 @@ class SceneManager<SceneId extends string = string, AssetKey extends string = st
     const halfDuration = this.#active ? (route.fadeSeconds ?? 0) / 2 : 0;
     const names = this.#registry[route.to].assets ?? [];
     const assets = this.#assets;
-    const loading = assets && !assets.isReady(names)
-      ? new LoadingScene((report, signal) => assets.load(names, report, signal), this.#active !== null)
-      : undefined;
-    const destination = loading ? undefined : this.#create(route.to, route.spawn);
+    const loading =
+      assets && !assets.isReady(names)
+        ? new LoadingScene(
+            (report, signal) => assets.load(names, report, signal),
+            this.#active !== null,
+          )
+        : undefined;
+    const destination = loading
+      ? undefined
+      : this.#create(route.to, route.spawn);
     if (destination && halfDuration === 0) {
       this.#activate(destination);
       return;
@@ -157,7 +189,14 @@ class SceneManager<SceneId extends string = string, AssetKey extends string = st
 
     const opacity = new Tween(0);
     if (halfDuration > 0) opacity.tweenTo(1, halfDuration);
-    this.#transition = { route, destination, loading, halfDuration, opacity, phase: TransitionPhase.Covering };
+    this.#transition = {
+      route,
+      destination,
+      loading,
+      halfDuration,
+      opacity,
+      phase: TransitionPhase.Covering,
+    };
   }
 
   #updateTransition(dt: number, transition: SceneTransition<SceneId>): void {
@@ -178,7 +217,8 @@ class SceneManager<SceneId extends string = string, AssetKey extends string = st
     }
     if (loading && !loading.ready) return;
 
-    const destination = transition.destination ?? this.#create(route.to, route.spawn);
+    const destination =
+      transition.destination ?? this.#create(route.to, route.spawn);
     this.#reveal(transition);
     this.#activate(destination);
   }
@@ -200,23 +240,27 @@ class SceneManager<SceneId extends string = string, AssetKey extends string = st
     const camera = new Camera();
     if (spawn) camera.position = new Vec2(spawn.x, spawn.y);
 
-    const scene = definition.create((name) => {
-      const exits = definition.exits;
-      if (!exits || !Object.hasOwn(exits, name)) {
-        throw new Error(`Scene "${id}" has no exit "${name}"`);
-      }
-      const exit = exits[name];
+    const scene = definition.create(
+      (name) => {
+        const exits = definition.exits;
+        if (!exits || !Object.hasOwn(exits, name)) {
+          throw new Error(`Scene "${id}" has no exit "${name}"`);
+        }
+        const exit = exits[name];
 
-      return () => {
-        // A callback belongs to one visit, including when its work finishes asynchronously.
-        if (this.#active?.visit !== visit || this.#pending) return;
-        if (this.#transition?.phase === TransitionPhase.Covering) return;
-        // Evaluate the first matching branch once, when this visit requests the exit.
-        this.#pending = "branches" in exit
-          ? exit.branches.find((branch) => branch.when()) ?? exit.fallback
-          : exit;
-      };
-    }, { spawn });
+        return () => {
+          // A callback belongs to one visit, including when its work finishes asynchronously.
+          if (this.#active?.visit !== visit || this.#pending) return;
+          if (this.#transition?.phase === TransitionPhase.Covering) return;
+          // Evaluate the first matching branch once, when this visit requests the exit.
+          this.#pending =
+            "branches" in exit
+              ? (exit.branches.find((branch) => branch.when()) ?? exit.fallback)
+              : exit;
+        };
+      },
+      { spawn },
+    );
     return { id, scene, camera, visit, spawn };
   }
 
@@ -259,7 +303,9 @@ function resolveSpawn<Id extends string>(
     return;
   }
   if (!spawns || !Object.hasOwn(spawns, name)) {
-    throw new Error(`${label} targets unknown spawn "${name}" in scene "${id}"`);
+    throw new Error(
+      `${label} targets unknown spawn "${name}" in scene "${id}"`,
+    );
   }
 
   const { x, y } = spawns[name];

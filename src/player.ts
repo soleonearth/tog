@@ -5,7 +5,9 @@ import type RenderingContext from "./renderingContext";
 import type { PlaybackHooks } from "./animation";
 import type { AssetReader } from "./assets/store";
 
-export type PlayerSpriteAssets = AssetReader<{ playerSprite: HTMLImageElement }>;
+export type PlayerSpriteAssets = AssetReader<{
+  playerSprite: HTMLImageElement;
+}>;
 
 enum PlayerState {
   Idle = "idle",
@@ -18,7 +20,11 @@ const playerClips = defineSpriteClips({
   attack_0: { row: 2, frameCount: 6, frameSeconds: 0.1 },
   attack_1: { row: 3, frameCount: 6, frameSeconds: 0.1 },
   // The old ten-frame clip ended with a transparent frame beyond the atlas.
-  attack_2: { row: 4, frames: [0, 1, 2, 3, 4, 5, 6, 7, 8, null], frameSeconds: 0.1 },
+  attack_2: {
+    row: 4,
+    frames: [0, 1, 2, 3, 4, 5, 6, 7, 8, null],
+    frameSeconds: 0.1,
+  },
   hurt: { row: 5, frameCount: 4, frameSeconds: 0.1 },
   death: { row: 6, frameCount: 4, frameSeconds: 0.1 },
 });
@@ -44,7 +50,10 @@ class Player {
   };
   static center = Player.hitbox.from.add(Player.hitbox.to).scale(0.5);
   static feet = new Vec2(this.center.x, this.center.y + 35);
-  constructor(assetStore: PlayerSpriteAssets, spawn?: Readonly<Pick<Vec2, "x" | "y">>) {
+  constructor(
+    assetStore: PlayerSpriteAssets,
+    spawn?: Readonly<Pick<Vec2, "x" | "y">>,
+  ) {
     this.position = new Vec2(spawn?.x ?? 0, spawn?.y ?? 0);
     this.sprite = new Sprite(
       assetStore.get("playerSprite"),
@@ -80,14 +89,20 @@ class Player {
     ctx.translate(this.position);
     ctx.strokeStyle = "red";
     ctx.lineWidth = 3;
-    ctx.strokeRect(Player.hitbox.from, Player.hitbox.to.sub(Player.hitbox.from));
+    ctx.strokeRect(
+      Player.hitbox.from,
+      Player.hitbox.to.sub(Player.hitbox.from),
+    );
     ctx.beginPath();
     ctx.arc(Player.center, 5, 0, 2 * Math.PI);
     ctx.fillStyle = "blue";
     ctx.fill();
     ctx.closePath();
     ctx.fillStyle = "green";
-    ctx.fillRect(new Vec2(Player.feet.x - 20, Player.feet.y - 5), new Vec2(40, 5));
+    ctx.fillRect(
+      new Vec2(Player.feet.x - 20, Player.feet.y - 5),
+      new Vec2(40, 5),
+    );
     ctx.restore();
   }
 
@@ -96,7 +111,8 @@ class Player {
   }
 
   updateMovement(): void {
-    if (this.state !== PlayerState.Idle && this.state !== PlayerState.Walking) return;
+    if (this.state !== PlayerState.Idle && this.state !== PlayerState.Walking)
+      return;
 
     const key = [...this.pressedKeys].at(-1);
 

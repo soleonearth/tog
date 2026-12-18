@@ -11,7 +11,10 @@ class RegionTrigger {
   readonly #onEnter?: () => void;
   readonly #onLeave?: () => void;
 
-  constructor(contains: (position: Vec2) => boolean, { onEnter, onLeave }: RegionHandlers = {}) {
+  constructor(
+    contains: (position: Vec2) => boolean,
+    { onEnter, onLeave }: RegionHandlers = {},
+  ) {
     this.contains = contains;
     this.#onEnter = onEnter;
     this.#onLeave = onLeave;

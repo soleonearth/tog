@@ -10,7 +10,11 @@ import type { TextPage } from "./textPlayback";
 class TextScene extends Scene {
   readonly playback: TextPlayback;
   override readonly layers: Scene["layers"] = [
-    { id: "narration", space: "screen", draw: (viewport, ctx) => this.#drawText(viewport, ctx) },
+    {
+      id: "narration",
+      space: "screen",
+      draw: (viewport, ctx) => this.#drawText(viewport, ctx),
+    },
   ];
 
   constructor(texts: readonly TextPage[], onComplete?: () => void) {

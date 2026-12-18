@@ -16,11 +16,18 @@ export type ReportAssetProgress = (progress: AssetLoadProgress) => void;
 export interface SceneAssets<Key extends string> {
   has(name: string): boolean;
   isReady(names: readonly Key[]): boolean;
-  load(names: readonly Key[], report?: ReportAssetProgress, signal?: AbortSignal): Promise<void>;
+  load(
+    names: readonly Key[],
+    report?: ReportAssetProgress,
+    signal?: AbortSignal,
+  ): Promise<void>;
 }
 
 export class AssetLoadError extends Error {
-  constructor(readonly asset: string, cause: unknown) {
+  constructor(
+    readonly asset: string,
+    cause: unknown,
+  ) {
     super(`Could not load asset "${asset}"`, { cause });
   }
 }
@@ -34,7 +41,9 @@ type PendingAsset = {
 type AssetKey<Manifest> = Extract<keyof Manifest, string>;
 
 class AssetStore<Manifest extends AssetManifest>
-  implements AssetReader<LoadedAssets<Manifest>>, SceneAssets<AssetKey<Manifest>>
+  implements
+    AssetReader<LoadedAssets<Manifest>>,
+    SceneAssets<AssetKey<Manifest>>
 {
   readonly #manifest: Manifest;
   readonly #loaded = new Map<AssetKey<Manifest>, unknown>();
@@ -54,7 +63,8 @@ class AssetStore<Manifest extends AssetManifest>
 
   get<Key extends AssetKey<Manifest>>(name: Key): LoadedAssets<Manifest>[Key] {
     if (!this.has(name)) throw new Error(`Unknown asset "${name}"`);
-    if (!this.#loaded.has(name)) throw new Error(`Asset "${name}" is not ready`);
+    if (!this.#loaded.has(name))
+      throw new Error(`Asset "${name}" is not ready`);
     // The value stored under each key came from that manifest entry's load method.
     return this.#loaded.get(name) as LoadedAssets<Manifest>[Key];
   }
@@ -71,9 +81,11 @@ class AssetStore<Manifest extends AssetManifest>
       if (!this.has(name)) throw new Error(`Unknown asset "${name}"`);
     }
 
-    const notify: ReportAssetProgress | undefined = report && ((progress) => {
-      if (!signal?.aborted) report(progress);
-    });
+    const notify: ReportAssetProgress | undefined =
+      report &&
+      ((progress) => {
+        if (!signal?.aborted) report(progress);
+      });
     const subscriptions: PendingAsset[] = [];
     const detach = () => {
       if (!notify) return;
@@ -120,7 +132,12 @@ class AssetStore<Manifest extends AssetManifest>
         }
 
         const { loaded = 0, total = 0 } = entry.progress ?? {};
-        this.#report(entry, { name, loaded: total > 0 ? total : loaded, total, ready: true });
+        this.#report(entry, {
+          name,
+          loaded: total > 0 ? total : loaded,
+          total,
+          ready: true,
+        });
       }),
     };
     this.#pending.set(name, entry);

@@ -1,14 +1,19 @@
 export type AssetProgress = (loaded: number, total: number) => void;
 export type AssetManifest = Readonly<Record<string, Asset<unknown>>>;
 export type LoadedAssets<Manifest extends AssetManifest> = {
-  readonly [Key in keyof Manifest]: Manifest[Key] extends Asset<infer Value> ? Value : never;
+  readonly [Key in keyof Manifest]: Manifest[Key] extends Asset<infer Value>
+    ? Value
+    : never;
 };
 
 abstract class Asset<Value> {
   abstract load(onProgress?: AssetProgress): Promise<Value>;
 }
 
-function download(url: string, onProgress: AssetProgress = () => {}): Promise<Blob> {
+function download(
+  url: string,
+  onProgress: AssetProgress = () => {},
+): Promise<Blob> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
 

@@ -9,7 +9,9 @@ const server = await createServer({
 after(() => server.close());
 
 const { default: Renderer } = await server.ssrLoadModule("/src/renderer.ts");
-const { default: RenderingContext } = await server.ssrLoadModule("/src/renderingContext.ts");
+const { default: RenderingContext } = await server.ssrLoadModule(
+  "/src/renderingContext.ts",
+);
 const { default: Vec2 } = await server.ssrLoadModule("/src/vec2.ts");
 
 test("rendering context forwards vector coordinates and preserves canvas argument order", () => {
@@ -20,7 +22,9 @@ test("rendering context forwards vector coordinates and preserves canvas argumen
       assert.equal(this, native);
       calls.push(["image", ...args]);
     },
-    fillText(...args) { calls.push(["text", ...args]); },
+    fillText(...args) {
+      calls.push(["text", ...args]);
+    },
   };
   const ctx = new RenderingContext(native);
   const image = {};
@@ -56,16 +60,31 @@ test("layers interleave in draw order with independent transforms, opacity, and 
       const { x, y, globalAlpha } = this;
       stack.push({ x, y, globalAlpha });
     },
-    restore() { Object.assign(this, stack.pop()); },
-    beginPath() { this.path = []; },
-    moveTo(x, y) { this.path.push([x, y]); },
+    restore() {
+      Object.assign(this, stack.pop());
+    },
+    beginPath() {
+      this.path = [];
+    },
+    moveTo(x, y) {
+      this.path.push([x, y]);
+    },
     translate(x, y) {
       this.x += x;
       this.y += y;
     },
-    clearRect(...rect) { output.push(["clear", ...rect]); },
+    clearRect(...rect) {
+      output.push(["clear", ...rect]);
+    },
     fillRect(x, y, width, height) {
-      output.push(["fade", x + this.x, y + this.y, width, height, this.globalAlpha]);
+      output.push([
+        "fade",
+        x + this.x,
+        y + this.y,
+        width,
+        height,
+        this.globalAlpha,
+      ]);
     },
   };
 
@@ -73,14 +92,23 @@ test("layers interleave in draw order with independent transforms, opacity, and 
   const window = { innerWidth: 800, innerHeight: 600 };
   const originalWindow = globalThis.window;
   globalThis.window = window;
-  t.after(() => { globalThis.window = originalWindow; });
+  t.after(() => {
+    globalThis.window = originalWindow;
+  });
 
   function layer(id, space) {
     return {
       id,
       space,
       draw(viewport, ctx) {
-        output.push([id, native.x, native.y, ctx.globalAlpha, native.path.length, viewport.width]);
+        output.push([
+          id,
+          native.x,
+          native.y,
+          ctx.globalAlpha,
+          native.path.length,
+          viewport.width,
+        ]);
         ctx.translate(new Vec2(100, 200));
         ctx.globalAlpha = 0.25;
         ctx.moveTo(new Vec2(0, 0));
@@ -89,7 +117,11 @@ test("layers interleave in draw order with independent transforms, opacity, and 
   }
 
   const renderer = new Renderer(canvas);
-  const layers = [layer("terrain", "world"), layer("hud", "screen"), layer("effects", "world")];
+  const layers = [
+    layer("terrain", "world"),
+    layer("hud", "screen"),
+    layer("effects", "world"),
+  ];
   const camera = { position: new Vec2(30, -15) };
   renderer.render(layers, camera, 0.5);
   assert.deepEqual(output, [

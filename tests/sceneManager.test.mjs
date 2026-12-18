@@ -11,12 +11,22 @@ after(() => server.close());
 
 const { default: Engine } = await server.ssrLoadModule("/src/engine.ts");
 const { default: Scene } = await server.ssrLoadModule("/src/scene.ts");
-const { default: SceneManager } = await server.ssrLoadModule("/src/sceneManager.ts");
-const { default: RenderingContext } = await server.ssrLoadModule("/src/renderingContext.ts");
+const { default: SceneManager } = await server.ssrLoadModule(
+  "/src/sceneManager.ts",
+);
+const { default: RenderingContext } = await server.ssrLoadModule(
+  "/src/renderingContext.ts",
+);
 const { default: createGame } = await server.ssrLoadModule("/src/game.ts");
-const { default: AssetStore } = await server.ssrLoadModule("/src/assets/store.ts");
-const { default: TowerApproach } = await server.ssrLoadModule("/src/scenes/003-into-the-tower.ts");
-const { default: HeadonsFloor } = await server.ssrLoadModule("/src/scenes/005-headons-floor.ts");
+const { default: AssetStore } = await server.ssrLoadModule(
+  "/src/assets/store.ts",
+);
+const { default: TowerApproach } = await server.ssrLoadModule(
+  "/src/scenes/003-into-the-tower.ts",
+);
+const { default: HeadonsFloor } = await server.ssrLoadModule(
+  "/src/scenes/005-headons-floor.ts",
+);
 
 class TestScene extends Scene {
   constructor(id, events, onUpdate) {
@@ -25,7 +35,11 @@ class TestScene extends Scene {
     this.events = events;
     this.onUpdate = onUpdate;
     this.layers = [
-      { id: "screen", space: "screen", draw: () => events.push([id, "screen"]) },
+      {
+        id: "screen",
+        space: "screen",
+        draw: () => events.push([id, "screen"]),
+      },
       { id: "world", space: "world", draw: () => events.push([id, "world"]) },
     ];
   }
@@ -59,17 +73,20 @@ class TestScene extends Scene {
 
 test("a cut switches once at the update boundary and resets the camera", () => {
   const events = [];
-  const scenes = new SceneManager({
-    first: {
-      create: (exit) => new TestScene("first", events, exit("next")),
-      exits: { next: { to: "second" } },
+  const scenes = new SceneManager(
+    {
+      first: {
+        create: (exit) => new TestScene("first", events, exit("next")),
+        exits: { next: { to: "second" } },
+      },
+      second: {
+        create: (exit) => new TestScene("second", events, exit("next")),
+        exits: { next: { to: "third" } },
+      },
+      third: { create: () => new TestScene("third", events) },
     },
-    second: {
-      create: (exit) => new TestScene("second", events, exit("next")),
-      exits: { next: { to: "third" } },
-    },
-    third: { create: () => new TestScene("third", events) },
-  }, "first");
+    "first",
+  );
 
   scenes.active.camera.position.x = 900;
   scenes.update(0.125);
@@ -93,20 +110,24 @@ test("a cut switches once at the update boundary and resets the camera", () => {
 
 test("exit callbacks queue the first request and expire when their scene visit ends", async () => {
   const events = [];
-  const scenes = new SceneManager({
-    hub: {
-      create: (exit) => Object.assign(new TestScene("hub", events), {
-        takeStairs: exit("stairs"),
-        openDoor: exit("door"),
-      }),
-      exits: { stairs: { to: "upper" }, door: { to: "lower" } },
+  const scenes = new SceneManager(
+    {
+      hub: {
+        create: (exit) =>
+          Object.assign(new TestScene("hub", events), {
+            takeStairs: exit("stairs"),
+            openDoor: exit("door"),
+          }),
+        exits: { stairs: { to: "upper" }, door: { to: "lower" } },
+      },
+      upper: { create: () => new TestScene("upper", events) },
+      lower: {
+        create: (exit) => new TestScene("lower", events, exit("return")),
+        exits: { return: { to: "hub" } },
+      },
     },
-    upper: { create: () => new TestScene("upper", events) },
-    lower: {
-      create: (exit) => new TestScene("lower", events, exit("return")),
-      exits: { return: { to: "hub" } },
-    },
-  }, "hub");
+    "hub",
+  );
 
   const firstVisit = scenes.active.scene;
   await Promise.resolve().then(firstVisit.openDoor);
@@ -138,44 +159,56 @@ test("a story choice branches on shared progress and returns through named spawn
   const events = [];
   const progress = { passedTrial: false };
   const assets = { get: () => ({ naturalWidth: 900, naturalHeight: 700 }) };
-  const scenes = new SceneManager({
-    approach: {
-      create: (exit, { spawn }) => new TowerApproach(assets, exit("gate"), spawn),
-      defaultSpawn: "path",
-      spawns: {
-        path: { x: 0, y: 0 },
-        "trial-door": { x: 880, y: 0 },
-        "upper-door": { x: 920, y: 0 },
-      },
-      exits: {
-        gate: {
-          branches: [
-            { when: () => progress.passedTrial, to: "upper", spawn: "arrival", fadeSeconds: 0.5 },
-            { when: () => progress.passedTrial, to: "alternate" },
-          ],
-          fallback: { to: "trial" },
+  const scenes = new SceneManager(
+    {
+      approach: {
+        create: (exit, { spawn }) =>
+          new TowerApproach(assets, exit("gate"), spawn),
+        defaultSpawn: "path",
+        spawns: {
+          path: { x: 0, y: 0 },
+          "trial-door": { x: 880, y: 0 },
+          "upper-door": { x: 920, y: 0 },
+        },
+        exits: {
+          gate: {
+            branches: [
+              {
+                when: () => progress.passedTrial,
+                to: "upper",
+                spawn: "arrival",
+                fadeSeconds: 0.5,
+              },
+              { when: () => progress.passedTrial, to: "alternate" },
+            ],
+            fallback: { to: "trial" },
+          },
         },
       },
-    },
-    trial: {
-      create: (exit) => {
-        const returnToPath = exit("back");
-        return Object.assign(new TestScene("trial", events), {
-          pass() {
-            progress.passedTrial = true;
-            returnToPath();
-          },
-        });
+      trial: {
+        create: (exit) => {
+          const returnToPath = exit("back");
+          return Object.assign(new TestScene("trial", events), {
+            pass() {
+              progress.passedTrial = true;
+              returnToPath();
+            },
+          });
+        },
+        exits: { back: { to: "approach", spawn: "trial-door" } },
       },
-      exits: { back: { to: "approach", spawn: "trial-door" } },
+      upper: {
+        create: (exit, { spawn }) =>
+          Object.assign(new HeadonsFloor(assets, spawn), {
+            goBack: exit("back"),
+          }),
+        spawns: { arrival: { x: 62, y: -12 } },
+        exits: { back: { to: "approach", spawn: "upper-door" } },
+      },
+      alternate: { create: () => new TestScene("alternate", events) },
     },
-    upper: {
-      create: (exit, { spawn }) => Object.assign(new HeadonsFloor(assets, spawn), { goBack: exit("back") }),
-      spawns: { arrival: { x: 62, y: -12 } },
-      exits: { back: { to: "approach", spawn: "upper-door" } },
-    },
-    alternate: { create: () => new TestScene("alternate", events) },
-  }, "approach");
+    "approach",
+  );
 
   function assertSpawn(id, name, x, y) {
     const { scene, camera, spawn } = scenes.active;
@@ -240,13 +273,17 @@ test("a fade hands off at full cover, freezes updates, and consumes transition i
   globalThis.window = { innerWidth: 800, innerHeight: 600 };
   globalThis.document = document;
   try {
-    const engine = new Engine(canvas, {
-      first: {
-        create: (exit) => new TestScene("first", events, exit("next")),
-        exits: { next: { to: "second", fadeSeconds: 1 } },
+    const engine = new Engine(
+      canvas,
+      {
+        first: {
+          create: (exit) => new TestScene("first", events, exit("next")),
+          exits: { next: { to: "second", fadeSeconds: 1 } },
+        },
+        second: { create: () => new TestScene("second", events) },
       },
-      second: { create: () => new TestScene("second", events) },
-    }, "first");
+      "first",
+    );
 
     function key(type, repeat = false, name = "Enter") {
       const event = new Event(type, { cancelable: true });
@@ -260,8 +297,16 @@ test("a fade hands off at full cover, freezes updates, and consumes transition i
     engine.loop(0.01);
     assert.equal(engine.scenes.inputScene, null);
     assert.equal(key("keyup", false, "ArrowRight"), true);
-    assert.ok(events.some(([id, event, name]) => id === "first" && event === "keyup" && name === "ArrowRight"));
-    const click = Object.assign(new Event("click"), { clientX: 20, clientY: 40 });
+    assert.ok(
+      events.some(
+        ([id, event, name]) =>
+          id === "first" && event === "keyup" && name === "ArrowRight",
+      ),
+    );
+    const click = Object.assign(new Event("click"), {
+      clientX: 20,
+      clientY: 40,
+    });
     canvas.dispatchEvent(click);
 
     engine.loop(0.25);
@@ -270,7 +315,10 @@ test("a fade hands off at full cover, freezes updates, and consumes transition i
     engine.loop(0.3);
     assert.equal(engine.scenes.active.id, "second");
     assert.deepEqual(events.slice(-5), [
-      ["first", "exit"], ["second", "enter"], ["second", "screen"], ["second", "world"],
+      ["first", "exit"],
+      ["second", "enter"],
+      ["second", "screen"],
+      ["second", "world"],
       ["fade", 1, -400, -300, 800, 600],
     ]);
     engine.loop(0.25);
@@ -278,18 +326,30 @@ test("a fade hands off at full cover, freezes updates, and consumes transition i
     engine.loop(0.25);
     assert.equal(engine.scenes.fadeOpacity, 0);
     assert.equal(engine.scenes.inputScene.id, "second");
-    assert.equal(events.some(([, event]) => event === "click"), false);
-    assert.deepEqual(events.filter(([, event]) => event === "update"), [["first", "update", 0.01]]);
+    assert.equal(
+      events.some(([, event]) => event === "click"),
+      false,
+    );
+    assert.deepEqual(
+      events.filter(([, event]) => event === "update"),
+      [["first", "update", 0.01]],
+    );
 
     assert.equal(key("keydown", true), true);
     key("keyup");
-    assert.equal(events.some(([id, event]) => id === "second" && event.startsWith("key")), false);
+    assert.equal(
+      events.some(([id, event]) => id === "second" && event.startsWith("key")),
+      false,
+    );
     assert.equal(key("keydown"), true);
     key("keyup");
     engine.loop(0.016);
     assert.deepEqual(events.slice(-5), [
-      ["second", "keydown", "Enter"], ["second", "keyup", "Enter"],
-      ["second", "update", 0.016], ["second", "screen"], ["second", "world"],
+      ["second", "keydown", "Enter"],
+      ["second", "keyup", "Enter"],
+      ["second", "update", 0.016],
+      ["second", "screen"],
+      ["second", "world"],
     ]);
   } finally {
     globalThis.window = oldWindow;
@@ -299,14 +359,37 @@ test("a fade hands off at full cover, freezes updates, and consumes transition i
 
 test("invalid routes fail with scene and exit information", () => {
   const create = (exit) => new TestScene("source", [], exit("leave"));
-  assert.throws(() => new SceneManager({}, "source"), /Unknown starting scene "source"/);
-  assert.throws(() => new SceneManager({
-    source: { create, exits: { leave: { to: "missing" } } },
-  }, "source"), /Scene "source" exit "leave" targets unknown scene "missing"/);
-  assert.throws(() => new SceneManager({
-    source: { create, exits: { leave: { to: "source", fadeSeconds: -1 } } },
-  }, "source"), /Scene "source" exit "leave" has an invalid fade duration/);
-  assert.throws(() => new SceneManager({ source: { create } }, "source"), /Scene "source" has no exit "leave"/);
+  assert.throws(
+    () => new SceneManager({}, "source"),
+    /Unknown starting scene "source"/,
+  );
+  assert.throws(
+    () =>
+      new SceneManager(
+        {
+          source: { create, exits: { leave: { to: "missing" } } },
+        },
+        "source",
+      ),
+    /Scene "source" exit "leave" targets unknown scene "missing"/,
+  );
+  assert.throws(
+    () =>
+      new SceneManager(
+        {
+          source: {
+            create,
+            exits: { leave: { to: "source", fadeSeconds: -1 } },
+          },
+        },
+        "source",
+      ),
+    /Scene "source" exit "leave" has an invalid fade duration/,
+  );
+  assert.throws(
+    () => new SceneManager({ source: { create } }, "source"),
+    /Scene "source" has no exit "leave"/,
+  );
 });
 
 test("spawn points and every branch destination are validated before constructing a scene", () => {
@@ -315,46 +398,96 @@ test("spawn points and every branch destination are validated before constructin
 
   const start = new SceneManager({ room }, "room", "entry");
   assert.deepEqual(start.active.spawn, { name: "entry", x: -32, y: 16 });
-  assert.throws(() => new SceneManager({ room }, "room", "missing"), /unknown spawn "missing" in scene "room"/);
-  assert.throws(() => new SceneManager({ room: {
-    ...room, defaultSpawn: "entry", spawns: { entry: { x: NaN, y: 0 } },
-  } }, "room"), /Scene "room" has an invalid spawn "entry"/);
+  assert.throws(
+    () => new SceneManager({ room }, "room", "missing"),
+    /unknown spawn "missing" in scene "room"/,
+  );
+  assert.throws(
+    () =>
+      new SceneManager(
+        {
+          room: {
+            ...room,
+            defaultSpawn: "entry",
+            spawns: { entry: { x: NaN, y: 0 } },
+          },
+        },
+        "room",
+      ),
+    /Scene "room" has an invalid spawn "entry"/,
+  );
 
-  assert.throws(() => new SceneManager({
-    source: { create, exits: { back: { to: "room" } } },
-    room,
-  }, "source"), /Scene "source" exit "back" needs a spawn for scene "room"/);
-  assert.throws(() => new SceneManager({
-    source: {
-      create,
-      exits: { back: {
-        branches: [{ when: () => false, to: "room", spawn: "missing" }],
-        fallback: { to: "room", spawn: "entry" },
-      } },
-    },
-    room,
-  }, "source"), /Scene "source" exit "back" branch 1 targets unknown spawn "missing" in scene "room"/);
-  assert.throws(() => new SceneManager({
-    source: { create, exits: { back: { branches: [], fallback: { to: "room" } } } },
-    room,
-  }, "source"), /Scene "source" exit "back" fallback needs a spawn for scene "room"/);
+  assert.throws(
+    () =>
+      new SceneManager(
+        {
+          source: { create, exits: { back: { to: "room" } } },
+          room,
+        },
+        "source",
+      ),
+    /Scene "source" exit "back" needs a spawn for scene "room"/,
+  );
+  assert.throws(
+    () =>
+      new SceneManager(
+        {
+          source: {
+            create,
+            exits: {
+              back: {
+                branches: [{ when: () => false, to: "room", spawn: "missing" }],
+                fallback: { to: "room", spawn: "entry" },
+              },
+            },
+          },
+          room,
+        },
+        "source",
+      ),
+    /Scene "source" exit "back" branch 1 targets unknown spawn "missing" in scene "room"/,
+  );
+  assert.throws(
+    () =>
+      new SceneManager(
+        {
+          source: {
+            create,
+            exits: { back: { branches: [], fallback: { to: "room" } } },
+          },
+          room,
+        },
+        "source",
+      ),
+    /Scene "source" exit "back" fallback needs a spawn for scene "room"/,
+  );
 });
 
 test("a failed factory leaves the outgoing scene active", () => {
   const events = [];
-  const scenes = new SceneManager({
-    source: {
-      create: (exit) => new TestScene("source", events, exit("leave")),
-      exits: { leave: { to: "destination", fadeSeconds: 0.5 } },
+  const scenes = new SceneManager(
+    {
+      source: {
+        create: (exit) => new TestScene("source", events, exit("leave")),
+        exits: { leave: { to: "destination", fadeSeconds: 0.5 } },
+      },
+      destination: {
+        create: () => {
+          throw new Error("factory failed");
+        },
+      },
     },
-    destination: { create: () => { throw new Error("factory failed"); } },
-  }, "source");
+    "source",
+  );
 
   const active = scenes.active;
   assert.throws(() => scenes.update(0.01), /factory failed/);
   assert.equal(scenes.active, active);
   assert.equal(scenes.inputScene, active.scene);
-  assert.deepEqual(events, [["source", "enter"], ["source", "update", 0.01]]);
+  assert.deepEqual(events, [
+    ["source", "enter"],
+    ["source", "update", 0.01],
+  ]);
 });
 
 test("boot loads only the first scene's assets and retries before activating it", async () => {
@@ -362,25 +495,47 @@ test("boot loads only the first scene's assets and retries before activating it"
   const attempts = [];
   const font = Promise.withResolvers();
   const store = new AssetStore({
-    font: { load: (report) => {
-      attempts.push("font");
-      report(10, 0);
-      if (attempts.length === 1) return Promise.reject(new Error("offline"));
-      return font.promise;
-    } },
-    sprite: { load: async () => { attempts.push("sprite"); return {}; } },
+    font: {
+      load: (report) => {
+        attempts.push("font");
+        report(10, 0);
+        if (attempts.length === 1) return Promise.reject(new Error("offline"));
+        return font.promise;
+      },
+    },
+    sprite: {
+      load: async () => {
+        attempts.push("sprite");
+        return {};
+      },
+    },
   });
   const registry = {
-    opening: { assets: ["font"], create: () => {
-      assert.equal(store.get("font"), "decoded font");
-      return new TestScene("opening", events);
-    } },
+    opening: {
+      assets: ["font"],
+      create: () => {
+        assert.equal(store.get("font"), "decoded font");
+        return new TestScene("opening", events);
+      },
+    },
     later: { assets: ["sprite"], create: () => new TestScene("later", events) },
   };
-  assert.throws(() => new SceneManager({
-    ...registry,
-    unused: { assets: ["missing"], create: () => new TestScene("unused", events) },
-  }, "opening", undefined, store), /Scene "unused" requires unknown asset "missing"/);
+  assert.throws(
+    () =>
+      new SceneManager(
+        {
+          ...registry,
+          unused: {
+            assets: ["missing"],
+            create: () => new TestScene("unused", events),
+          },
+        },
+        "opening",
+        undefined,
+        store,
+      ),
+    /Scene "unused" requires unknown asset "missing"/,
+  );
   assert.deepEqual(events, []);
   const scenes = new SceneManager(registry, "opening", undefined, store);
   assert.equal(scenes.active, null);
@@ -394,10 +549,15 @@ test("boot loads only the first scene's assets and retries before activating it"
 
   scenes.update(0);
   const rectangles = [];
-  const ctx = new RenderingContext({ fillRect: (...rect) => rectangles.push(rect) });
+  const ctx = new RenderingContext({
+    fillRect: (...rect) => rectangles.push(rect),
+  });
   scenes.renderView.layers[0].draw({ width: 800, height: 600 }, ctx);
   assert.ok(rectangles.every((rect) => rect.every(Number.isFinite)));
-  assert.ok(rectangles.at(-1)[2] > 0, "unknown content length uses an indeterminate bar");
+  assert.ok(
+    rectangles.at(-1)[2] > 0,
+    "unknown content length uses an indeterminate bar",
+  );
   font.resolve("decoded font");
   await flushLoads();
   assert.equal(scenes.active, null);
@@ -410,13 +570,21 @@ test("a delayed destination cannot enter after cancelling its load", async () =>
   const events = [];
   const download = Promise.withResolvers();
   const store = new AssetStore({ tiles: { load: () => download.promise } });
-  const scenes = new SceneManager({
-    source: {
-      create: (exit) => Object.assign(new TestScene("source", events), { leave: exit("leave") }),
-      exits: { leave: { to: "room", fadeSeconds: 0.5 } },
+  const scenes = new SceneManager(
+    {
+      source: {
+        create: (exit) =>
+          Object.assign(new TestScene("source", events), {
+            leave: exit("leave"),
+          }),
+        exits: { leave: { to: "room", fadeSeconds: 0.5 } },
+      },
+      room: { assets: ["tiles"], create: () => new TestScene("room", events) },
     },
-    room: { assets: ["tiles"], create: () => new TestScene("room", events) },
-  }, "source", undefined, store);
+    "source",
+    undefined,
+    store,
+  );
   const outgoing = scenes.active;
   outgoing.scene.leave();
   scenes.update(0.01);
@@ -433,12 +601,22 @@ test("a delayed destination cannot enter after cancelling its load", async () =>
   scenes.update(0.25);
   assert.equal(scenes.active, outgoing);
   assert.equal(scenes.inputScene, outgoing.scene);
-  assert.equal(events.some(([id, event]) => id === "source" && event === "exit"), false);
-  assert.equal(events.some(([id]) => id === "room"), false);
+  assert.equal(
+    events.some(([id, event]) => id === "source" && event === "exit"),
+    false,
+  );
+  assert.equal(
+    events.some(([id]) => id === "room"),
+    false,
+  );
 
   outgoing.scene.leave();
   scenes.update(0);
-  assert.equal(scenes.renderView.layers[0].id, "screen", "cached tiles skip the loading screen");
+  assert.equal(
+    scenes.renderView.layers[0].id,
+    "screen",
+    "cached tiles skip the loading screen",
+  );
   scenes.update(0.25);
   assert.equal(scenes.active.id, "room");
 });
@@ -448,12 +626,21 @@ test("asset requests share transfers and retry only failed keys", async () => {
   const firstSprite = Promise.withResolvers();
   let reportSprite;
   const store = new AssetStore({
-    font: { load: async () => { calls.push("font"); return "font"; } },
-    sprite: { load: (report) => {
-      calls.push("sprite");
-      reportSprite = report;
-      return calls.filter((key) => key === "sprite").length === 1 ? firstSprite.promise : Promise.resolve("sprite");
-    } },
+    font: {
+      load: async () => {
+        calls.push("font");
+        return "font";
+      },
+    },
+    sprite: {
+      load: (report) => {
+        calls.push("sprite");
+        reportSprite = report;
+        return calls.filter((key) => key === "sprite").length === 1
+          ? firstSprite.promise
+          : Promise.resolve("sprite");
+      },
+    },
   });
   assert.throws(() => store.get("sprite"), /not ready/);
   assert.throws(() => store.get("missing"), /Unknown asset/);
@@ -462,7 +649,11 @@ test("asset requests share transfers and retry only failed keys", async () => {
   const observed = [];
   const keepWatching = [];
   const results = Promise.allSettled([
-    store.load(["font", "sprite"], (progress) => observed.push(progress), firstController.signal),
+    store.load(
+      ["font", "sprite"],
+      (progress) => observed.push(progress),
+      firstController.signal,
+    ),
     store.load(["sprite"], (progress) => keepWatching.push(progress)),
   ]);
   await flushLoads();
@@ -470,11 +661,19 @@ test("asset requests share transfers and retry only failed keys", async () => {
   assert.equal(store.get("font"), "font");
   firstController.abort();
   reportSprite(20, 60);
-  assert.equal(observed.some(({ name }) => name === "sprite"), false);
+  assert.equal(
+    observed.some(({ name }) => name === "sprite"),
+    false,
+  );
   assert.equal(keepWatching.at(-1).loaded, 20);
   firstSprite.reject(new Error("offline"));
   const failed = await results;
-  assert.ok(failed.every((result) => result.status === "rejected" && result.reason.asset === "sprite"));
+  assert.ok(
+    failed.every(
+      (result) =>
+        result.status === "rejected" && result.reason.asset === "sprite",
+    ),
+  );
 
   await store.load(["font", "sprite"]);
   assert.deepEqual(calls, ["font", "sprite", "sprite"]);

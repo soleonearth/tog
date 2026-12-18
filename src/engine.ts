@@ -11,7 +11,10 @@ type KeyPress = {
   captured: boolean;
 };
 
-class Engine<SceneId extends string = string, AssetKey extends string = string> {
+class Engine<
+  SceneId extends string = string,
+  AssetKey extends string = string,
+> {
   readonly renderer: Renderer;
   readonly scenes: SceneManager<SceneId, AssetKey>;
   readonly #heldKeys = new Map<string, KeyPress>();
@@ -61,7 +64,11 @@ class Engine<SceneId extends string = string, AssetKey extends string = string> 
 
       // A frozen scene still needs releases for keys held before a cancellable load.
       const owner = press?.scene;
-      if (owner && (owner === this.scenes.inputScene || owner === this.scenes.active?.scene)) {
+      if (
+        owner &&
+        (owner === this.scenes.inputScene ||
+          owner === this.scenes.active?.scene)
+      ) {
         owner.keyUp(press.key);
       }
     });

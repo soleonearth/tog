@@ -4,8 +4,17 @@ import type TextPlayback from "./textPlayback";
 import type { PreparedPage } from "./textPlayback";
 
 type TextRun = { index: number; text: string; offset: number; x: number };
-type TextLayout = { font: string; width: number; lines: { runs: TextRun[]; width: number }[] };
-type TextDrawOptions = { position: Vec2; width: number; lineHeight: number; center?: boolean };
+type TextLayout = {
+  font: string;
+  width: number;
+  lines: { runs: TextRun[]; width: number }[];
+};
+type TextDrawOptions = {
+  position: Vec2;
+  width: number;
+  lineHeight: number;
+  center?: boolean;
+};
 
 function wrapLines(ctx: RenderingContext, text: string, maxWidth: number) {
   const lines = [];
@@ -17,8 +26,14 @@ function wrapLines(ctx: RenderingContext, text: string, maxWidth: number) {
 
     for (const word of paragraph.matchAll(/\S+/gu)) {
       const nextEnd = word.index + word[0].length;
-      if (end > start && ctx.measureText(paragraph.slice(start, nextEnd)).width > maxWidth) {
-        lines.push({ text: paragraph.slice(start, end), offset: offset + start });
+      if (
+        end > start &&
+        ctx.measureText(paragraph.slice(start, nextEnd)).width > maxWidth
+      ) {
+        lines.push({
+          text: paragraph.slice(start, end),
+          offset: offset + start,
+        });
         start = word.index;
       } else if (end === 0) {
         start = word.index;
@@ -34,7 +49,11 @@ function wrapLines(ctx: RenderingContext, text: string, maxWidth: number) {
   return lines;
 }
 
-export function wrapText(ctx: RenderingContext, text: string, maxWidth: number): string[] {
+export function wrapText(
+  ctx: RenderingContext,
+  text: string,
+  maxWidth: number,
+): string[] {
   const lines = [];
 
   for (const paragraph of text.split("\n")) {
@@ -54,7 +73,11 @@ export function wrapText(ctx: RenderingContext, text: string, maxWidth: number):
   return lines;
 }
 
-function layoutPage(ctx: RenderingContext, page: PreparedPage, maxWidth: number): TextLayout["lines"] {
+function layoutPage(
+  ctx: RenderingContext,
+  page: PreparedPage,
+  maxWidth: number,
+): TextLayout["lines"] {
   return wrapLines(ctx, page.text, maxWidth).map((line) => {
     const end = line.offset + line.text.length;
     const runs = page.spans.flatMap((span, index) => {
@@ -63,12 +86,14 @@ function layoutPage(ctx: RenderingContext, page: PreparedPage, maxWidth: number)
       if (from >= to) return [];
 
       const start = from - line.offset;
-      return [{
-        index,
-        text: line.text.slice(start, to - line.offset),
-        offset: from - span.offset,
-        x: ctx.measureText(line.text.slice(0, start)).width,
-      }];
+      return [
+        {
+          index,
+          text: line.text.slice(start, to - line.offset),
+          offset: from - span.offset,
+          x: ctx.measureText(line.text.slice(0, start)).width,
+        },
+      ];
     });
 
     return { runs, width: ctx.measureText(line.text).width };
@@ -88,11 +113,13 @@ export function drawTextPage(
   if (page.plain) {
     const { length } = playback.sample(page.spans[0]);
     const lines = wrapText(ctx, page.text.slice(0, length), width);
-    const startY = center ? y - (lines.length - 1) * lineHeight / 2 : y;
+    const startY = center ? y - ((lines.length - 1) * lineHeight) / 2 : y;
 
     ctx.save();
     ctx.textAlign = center ? "center" : "left";
-    lines.forEach((line, index) => ctx.fillText(line, new Vec2(x, startY + index * lineHeight)));
+    lines.forEach((line, index) =>
+      ctx.fillText(line, new Vec2(x, startY + index * lineHeight)),
+    );
     ctx.restore();
     return;
   }
@@ -104,7 +131,7 @@ export function drawTextPage(
   }
 
   const samples = page.spans.map((span) => playback.sample(span));
-  const startY = center ? y - (layout.lines.length - 1) * lineHeight / 2 : y;
+  const startY = center ? y - ((layout.lines.length - 1) * lineHeight) / 2 : y;
   const alpha = ctx.globalAlpha;
 
   ctx.save();
@@ -118,7 +145,10 @@ export function drawTextPage(
       if (length <= 0 || state.opacity === 0) continue;
 
       ctx.globalAlpha = alpha * state.opacity;
-      ctx.fillText(run.text.slice(0, length), new Vec2(startX + run.x + state.x, lineY + state.y));
+      ctx.fillText(
+        run.text.slice(0, length),
+        new Vec2(startX + run.x + state.x, lineY + state.y),
+      );
     }
   });
   ctx.restore();

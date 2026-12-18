@@ -29,13 +29,19 @@ abstract class Scene {
   abstract keyDown(key: string): boolean;
 
   /** Draw the advance indicator in screen space. */
-  protected showClickIndicator(viewport: RenderViewport, ctx: RenderingContext): void {
+  protected showClickIndicator(
+    viewport: RenderViewport,
+    ctx: RenderingContext,
+  ): void {
     ctx.fillStyle = "white";
     ctx.font = "32px m5x7";
     ctx.textAlign = "right";
     ctx.textBaseline = "bottom";
     const padding = 40;
-    ctx.fillText("[Click]", new Vec2(viewport.width / 2 - padding, viewport.height / 2 - padding));
+    ctx.fillText(
+      "[Click]",
+      new Vec2(viewport.width / 2 - padding, viewport.height / 2 - padding),
+    );
   }
 }
 

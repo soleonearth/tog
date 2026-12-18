@@ -21,12 +21,22 @@ class Tween {
   /**
    * Retarget from the value currently being displayed.
    */
-  tweenTo(value: number, duration: number, ease?: (progress: number) => number): void {
+  tweenTo(
+    value: number,
+    duration: number,
+    ease?: (progress: number) => number,
+  ): void {
     if (!Number.isFinite(value)) throw new Error("Invalid tween value");
-    const frames = duration === 0
-      ? [{ time: 0, value }]
-      : [{ time: 0, value: this.value }, { time: duration, value }];
-    const interpolate: Interpolator<number> = ease ? (a, b, t) => lerp(a, b, ease(t)) : lerp;
+    const frames =
+      duration === 0
+        ? [{ time: 0, value }]
+        : [
+            { time: 0, value: this.value },
+            { time: duration, value },
+          ];
+    const interpolate: Interpolator<number> = ease
+      ? (a, b, t) => lerp(a, b, ease(t))
+      : lerp;
     this.#playback = new AnimationPlayback(keyframeClip(frames, interpolate));
     this.#playback.update(0);
   }

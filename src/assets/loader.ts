@@ -5,7 +5,10 @@ import type RenderingContext from "../renderingContext";
 import type { RenderViewport } from "../renderer";
 import type { AssetLoadProgress, ReportAssetProgress } from "./store";
 
-type StartLoad = (report: ReportAssetProgress, signal: AbortSignal) => Promise<void>;
+type StartLoad = (
+  report: ReportAssetProgress,
+  signal: AbortSignal,
+) => Promise<void>;
 type LoadStatus = "loading" | "complete" | "failed" | "cancelled";
 
 const retryButtonY = 56;
@@ -14,7 +17,11 @@ const buttonHeight = 40;
 
 class LoadingScene extends Scene {
   override readonly layers: Scene["layers"] = [
-    { id: "loading", space: "screen", draw: (viewport, ctx) => this.#draw(viewport, ctx) },
+    {
+      id: "loading",
+      space: "screen",
+      draw: (viewport, ctx) => this.#draw(viewport, ctx),
+    },
   ];
 
   readonly #progress = new Map<string, AssetLoadProgress>();
@@ -55,15 +62,17 @@ class LoadingScene extends Scene {
 
     try {
       await this.startLoad((progress) => {
-        if (!attempt.signal.aborted) this.#progress.set(progress.name, progress);
+        if (!attempt.signal.aborted)
+          this.#progress.set(progress.name, progress);
       }, attempt.signal);
       if (!attempt.signal.aborted) this.#status = "complete";
     } catch (error) {
       if (attempt.signal.aborted) return;
       this.#status = "failed";
-      this.#errorText = error instanceof AssetLoadError
-        ? `Could not load ${error.asset}`
-        : "Could not load scene assets";
+      this.#errorText =
+        error instanceof AssetLoadError
+          ? `Could not load ${error.asset}`
+          : "Could not load scene assets";
     }
   }
 
@@ -93,7 +102,12 @@ class LoadingScene extends Scene {
       return;
     }
 
-    const target = this.#status === "complete" ? 1 : total > 0 ? Math.min(1, loaded / total) : this.#percentage;
+    const target =
+      this.#status === "complete"
+        ? 1
+        : total > 0
+          ? Math.min(1, loaded / total)
+          : this.#percentage;
     this.#percentage = Math.min(target, this.#percentage + 3 * dt);
   }
 
@@ -103,9 +117,15 @@ class LoadingScene extends Scene {
     const y = position.y - this.#viewport.height / 2;
     if (Math.abs(x) > this.#buttonWidth(this.#viewport.width) / 2) return;
 
-    if (this.#status === "failed" && Math.abs(y - retryButtonY) <= buttonHeight / 2) {
+    if (
+      this.#status === "failed" &&
+      Math.abs(y - retryButtonY) <= buttonHeight / 2
+    ) {
       void this.#start();
-    } else if (this.canGoBack && Math.abs(y - backButtonY) <= buttonHeight / 2) {
+    } else if (
+      this.canGoBack &&
+      Math.abs(y - backButtonY) <= buttonHeight / 2
+    ) {
       this.#goBack();
     }
   }
@@ -153,9 +173,15 @@ class LoadingScene extends Scene {
       }
 
       ctx.fillStyle = "white";
-      ctx.fillRect(new Vec2(-barWidth / 2, -barHeight / 2), new Vec2(barWidth, barHeight));
+      ctx.fillRect(
+        new Vec2(-barWidth / 2, -barHeight / 2),
+        new Vec2(barWidth, barHeight),
+      );
       ctx.fillStyle = "green";
-      ctx.fillRect(new Vec2(fillX, -barHeight / 2 + margin), new Vec2(fillWidth, barHeight - 2 * margin));
+      ctx.fillRect(
+        new Vec2(fillX, -barHeight / 2 + margin),
+        new Vec2(fillWidth, barHeight - 2 * margin),
+      );
     }
 
     if (this.canGoBack) this.#drawButton(ctx, width, backButtonY, "Back [Esc]");
@@ -165,10 +191,18 @@ class LoadingScene extends Scene {
     return Math.max(4, Math.min(240, viewportWidth - 32));
   }
 
-  #drawButton(ctx: RenderingContext, viewportWidth: number, y: number, text: string): void {
+  #drawButton(
+    ctx: RenderingContext,
+    viewportWidth: number,
+    y: number,
+    text: string,
+  ): void {
     const width = this.#buttonWidth(viewportWidth);
     ctx.fillStyle = "#333";
-    ctx.fillRect(new Vec2(-width / 2, y - buttonHeight / 2), new Vec2(width, buttonHeight));
+    ctx.fillRect(
+      new Vec2(-width / 2, y - buttonHeight / 2),
+      new Vec2(width, buttonHeight),
+    );
     ctx.fillStyle = "white";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";

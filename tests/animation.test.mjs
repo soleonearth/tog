@@ -8,17 +8,25 @@ const server = await createServer({
 });
 after(() => server.close());
 
-const { AnimationPlayback, keyframeClip, lerp } = await server.ssrLoadModule("/src/animation.ts");
+const { AnimationPlayback, keyframeClip, lerp } =
+  await server.ssrLoadModule("/src/animation.ts");
 const { defineSpriteClips } = await server.ssrLoadModule("/src/spriteClips.ts");
 const { default: Sprite } = await server.ssrLoadModule("/src/sprite.ts");
 const { default: Camera } = await server.ssrLoadModule("/src/camera.ts");
-const { default: RenderingContext } = await server.ssrLoadModule("/src/renderingContext.ts");
+const { default: RenderingContext } = await server.ssrLoadModule(
+  "/src/renderingContext.ts",
+);
 const { default: Vec2 } = await server.ssrLoadModule("/src/vec2.ts");
 const { default: Tween } = await server.ssrLoadModule("/src/tween.ts");
-const { default: TowerApproach } = await server.ssrLoadModule("/src/scenes/003-into-the-tower.ts");
+const { default: TowerApproach } = await server.ssrLoadModule(
+  "/src/scenes/003-into-the-tower.ts",
+);
 
 test("keyframe definitions can be reused with independent playheads", () => {
-  const frames = [{ time: 0, value: 0 }, { time: 1, value: 8 }];
+  const frames = [
+    { time: 0, value: 0 },
+    { time: 1, value: 8 },
+  ];
   const clip = keyframeClip(frames, lerp);
   const first = new AnimationPlayback(clip);
   const second = new AnimationPlayback(clip);
@@ -31,33 +39,59 @@ test("keyframe definitions can be reused with independent playheads", () => {
   assert.equal(first.value, 2);
   assert.equal(second.value, 4);
   assert.equal(clip.sample(0.75), 6);
-  assert.throws(() => keyframeClip([{ time: -1, value: 1 }], lerp), /Invalid keyframe/);
-  assert.throws(() => keyframeClip(frames, lerp, {
-    markers: [{ time: 2, name: "outside" }],
-  }), /Invalid animation marker/);
+  assert.throws(
+    () => keyframeClip([{ time: -1, value: 1 }], lerp),
+    /Invalid keyframe/,
+  );
+  assert.throws(
+    () =>
+      keyframeClip(frames, lerp, {
+        markers: [{ time: 2, name: "outside" }],
+      }),
+    /Invalid animation marker/,
+  );
 });
 
 test("loop markers keep timeline order across dropped frames and wrap boundaries", () => {
-  const clip = keyframeClip([{ time: 0, value: 0 }, { time: 1, value: 1 }], lerp, {
-    loop: true,
-    markers: [
-      { time: 1, name: "end" },
-      { time: 0.25, name: "step" },
-      { time: 0, name: "start" },
-      { time: 0.25, name: "dust" },
-      { time: 0.75, name: "land" },
+  const clip = keyframeClip(
+    [
+      { time: 0, value: 0 },
+      { time: 1, value: 1 },
     ],
-  });
+    lerp,
+    {
+      loop: true,
+      markers: [
+        { time: 1, name: "end" },
+        { time: 0.25, name: "step" },
+        { time: 0, name: "start" },
+        { time: 0.25, name: "dust" },
+        { time: 0.75, name: "land" },
+      ],
+    },
+  );
   const events = [];
-  const playback = new AnimationPlayback(clip, { onMarker: (name) => events.push(name) });
+  const playback = new AnimationPlayback(clip, {
+    onMarker: (name) => events.push(name),
+  });
 
   playback.update(0);
   assert.deepEqual(events, ["start"]);
   playback.update(2.25);
   assert.deepEqual(events, [
-    "start", "step", "dust", "land", "end",
-    "start", "step", "dust", "land", "end",
-    "start", "step", "dust",
+    "start",
+    "step",
+    "dust",
+    "land",
+    "end",
+    "start",
+    "step",
+    "dust",
+    "land",
+    "end",
+    "start",
+    "step",
+    "dust",
   ]);
   assert.equal(playback.value, 0.25);
 
@@ -74,9 +108,16 @@ test("loop markers keep timeline order across dropped frames and wrap boundaries
 
 test("one-shots complete once and preserve unused time", () => {
   const events = [];
-  const clip = keyframeClip([{ time: 0, value: 0 }, { time: 0.5, value: 1 }], lerp, {
-    markers: [{ time: 0.5, name: "impact" }],
-  });
+  const clip = keyframeClip(
+    [
+      { time: 0, value: 0 },
+      { time: 0.5, value: 1 },
+    ],
+    lerp,
+    {
+      markers: [{ time: 0.5, name: "impact" }],
+    },
+  );
   const playback = new AnimationPlayback(clip, {
     onMarker: (name) => events.push(name),
     onComplete: () => events.push("complete"),
@@ -94,7 +135,10 @@ test("sprite clips play by name and a one-shot resumes the base without resettin
       row: 1,
       frames: [1, null],
       frameSeconds: 0.125,
-      markers: [{ time: 0, name: "swing" }, { time: 0.125, name: "impact" }],
+      markers: [
+        { time: 0, name: "swing" },
+        { time: 0.125, name: "impact" },
+      ],
     },
   });
   const image = { naturalWidth: 30, naturalHeight: 20 };
@@ -102,8 +146,13 @@ test("sprite clips play by name and a one-shot resumes the base without resettin
   const sprite = new Sprite(image, size, clips, "idle");
   let last;
   const ctx = new RenderingContext({
-    save() {}, restore() {}, translate() {}, scale() {},
-    drawImage(_image, x, y) { last = [x, y]; },
+    save() {},
+    restore() {},
+    translate() {},
+    scale() {},
+    drawImage(_image, x, y) {
+      last = [x, y];
+    },
   });
   const frame = () => {
     last = undefined;
@@ -130,7 +179,11 @@ test("sprite clips play by name and a one-shot resumes the base without resettin
   assert.deepEqual(cues, ["swing", "impact", "complete"]);
 
   assert.throws(() => sprite.play("unknown"), /Unknown sprite clip/);
-  assert.throws(() => new Sprite({ naturalWidth: 20, naturalHeight: 20 }, size, clips, "idle"), /idle.*beyond the atlas/);
+  assert.throws(
+    () =>
+      new Sprite({ naturalWidth: 20, naturalHeight: 20 }, size, clips, "idle"),
+    /idle.*beyond the atlas/,
+  );
 });
 
 test("a tween can retarget mid-flight and the gate uses one region for animation and interaction", () => {
@@ -144,7 +197,12 @@ test("a tween can retarget mid-flight and the gate uses one region for animation
   assert.equal(tween.value, 0.125);
 
   let gateEntries = 0;
-  const scene = new TowerApproach({ get: () => ({ naturalWidth: 900, naturalHeight: 700 }) }, () => { gateEntries++; });
+  const scene = new TowerApproach(
+    { get: () => ({ naturalWidth: 900, naturalHeight: 700 }) },
+    () => {
+      gateEntries++;
+    },
+  );
   const camera = new Camera();
   const hint = scene.layers.find(({ id }) => id === "gate-hint");
   const ctx = new RenderingContext({ fillRect() {}, fillText() {} });

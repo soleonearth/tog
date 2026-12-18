@@ -1,7 +1,10 @@
 export type Keyframe<T> = Readonly<{ time: number; value: T }>;
 export type Interpolator<T> = (a: T, b: T, t: number) => T;
 export type AnimationMarker = Readonly<{ time: number; name: string }>;
-export type ClipOptions = { loop?: boolean; markers?: readonly AnimationMarker[] };
+export type ClipOptions = {
+  loop?: boolean;
+  markers?: readonly AnimationMarker[];
+};
 export type AnimationClip<T> = Readonly<{
   duration: number;
   loop: boolean;
@@ -31,7 +34,12 @@ export function defineClip<T>(
   });
   sorted.sort((a, b) => a.time - b.time);
 
-  return Object.freeze({ duration, loop, markers: Object.freeze(sorted), sample });
+  return Object.freeze({
+    duration,
+    loop,
+    markers: Object.freeze(sorted),
+    sample,
+  });
 }
 
 export function keyframeClip<T>(
@@ -43,28 +51,42 @@ export function keyframeClip<T>(
     throw new Error("Animation requires at least one keyframe");
   }
 
-  const frames = keyframes.map((frame) => ({ ...frame })).sort((a, b) => a.time - b.time);
+  const frames = keyframes
+    .map((frame) => ({ ...frame }))
+    .sort((a, b) => a.time - b.time);
   for (let index = 0; index < frames.length; index++) {
     const { time } = frames[index];
-    if (!Number.isFinite(time) || time < 0 || (index > 0 && frames[index - 1].time === time)) {
+    if (
+      !Number.isFinite(time) ||
+      time < 0 ||
+      (index > 0 && frames[index - 1].time === time)
+    ) {
       throw new Error("Invalid keyframe timestamp");
     }
   }
 
   const last = frames[frames.length - 1];
-  return defineClip(last.time, (time) => {
-    if (time <= frames[0].time) return frames[0].value;
+  return defineClip(
+    last.time,
+    (time) => {
+      if (time <= frames[0].time) return frames[0].value;
 
-    for (let index = 1; index < frames.length; index++) {
-      const end = frames[index];
-      if (time === end.time) return end.value;
-      if (time < end.time) {
-        const start = frames[index - 1];
-        return interpolate(start.value, end.value, (time - start.time) / (end.time - start.time));
+      for (let index = 1; index < frames.length; index++) {
+        const end = frames[index];
+        if (time === end.time) return end.value;
+        if (time < end.time) {
+          const start = frames[index - 1];
+          return interpolate(
+            start.value,
+            end.value,
+            (time - start.time) / (end.time - start.time),
+          );
+        }
       }
-    }
-    return last.value;
-  }, options);
+      return last.value;
+    },
+    options,
+  );
 }
 
 export class AnimationPlayback<T> {
@@ -83,7 +105,8 @@ export class AnimationPlayback<T> {
     clip: AnimationClip<T>,
     { loop = clip.loop, onMarker, onComplete }: PlaybackOptions = {},
   ) {
-    if (loop && clip.duration === 0) throw new Error("A looping clip needs a positive duration");
+    if (loop && clip.duration === 0)
+      throw new Error("A looping clip needs a positive duration");
     this.#clip = clip;
     this.#loop = loop;
     this.#onMarker = onMarker;
@@ -102,7 +125,8 @@ export class AnimationPlayback<T> {
    * The first update emits time-zero markers, even when dt is zero.
    */
   update(dt: number): number {
-    if (!Number.isFinite(dt) || dt < 0) throw new Error("Invalid animation delta");
+    if (!Number.isFinite(dt) || dt < 0)
+      throw new Error("Invalid animation delta");
     if (this.paused || this.#cancelled) return 0;
     if (this.#finished) return dt;
 

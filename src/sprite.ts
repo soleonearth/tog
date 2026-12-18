@@ -18,7 +18,12 @@ class Sprite<Name extends string> {
     clips: Readonly<Record<Name, SpriteClip>>,
     initialClip: NoInfer<Name>,
   ) {
-    if (!Number.isInteger(frameSize.x) || frameSize.x <= 0 || !Number.isInteger(frameSize.y) || frameSize.y <= 0) {
+    if (
+      !Number.isInteger(frameSize.x) ||
+      frameSize.x <= 0 ||
+      !Number.isInteger(frameSize.y) ||
+      frameSize.y <= 0
+    ) {
       throw new Error("Invalid sprite frame size");
     }
     const width = image.naturalWidth || image.width;
@@ -93,7 +98,8 @@ class Sprite<Name extends string> {
   }
 
   #getClip(name: Name): SpriteClip["clip"] {
-    if (!Object.hasOwn(this.#clips, name)) throw new Error(`Unknown sprite clip "${name}"`);
+    if (!Object.hasOwn(this.#clips, name))
+      throw new Error(`Unknown sprite clip "${name}"`);
     return this.#clips[name].clip;
   }
 }

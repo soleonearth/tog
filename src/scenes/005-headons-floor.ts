@@ -9,7 +9,11 @@ import type Vec2 from "../vec2";
 class Scene005HeadonsFloor extends Scene {
   override readonly layers: Scene["layers"] = [
     floorBackdrop,
-    { id: "player", space: "world", draw: (_viewport, ctx) => this.player.render(ctx) },
+    {
+      id: "player",
+      space: "world",
+      draw: (_viewport, ctx) => this.player.render(ctx),
+    },
   ];
 
   readonly player: Player;

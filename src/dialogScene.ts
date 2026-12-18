@@ -9,12 +9,20 @@ import type { TextPage } from "./textPlayback";
 
 type Portrait = { image: HTMLImageElement; start: Vec2; size: Vec2 };
 type Character<Speaker extends string> = { name: Speaker; sprite: Portrait };
-type Dialogue<Speaker extends string> = { character: Speaker; text: TextPage; isLeft: boolean };
+type Dialogue<Speaker extends string> = {
+  character: Speaker;
+  text: TextPage;
+  isLeft: boolean;
+};
 
 class NPCDialogScene<Speaker extends string> extends Scene {
   readonly playback: TextPlayback;
   override readonly layers: Scene["layers"] = [
-    { id: "dialogue", space: "screen", draw: (viewport, ctx) => this.#drawDialogue(viewport, ctx) },
+    {
+      id: "dialogue",
+      space: "screen",
+      draw: (viewport, ctx) => this.#drawDialogue(viewport, ctx),
+    },
   ];
 
   readonly characterSprites: ReadonlyMap<Speaker, Portrait>;
@@ -26,9 +34,15 @@ class NPCDialogScene<Speaker extends string> extends Scene {
     onComplete?: () => void,
   ) {
     super();
-    this.characterSprites = new Map(characters.map(({ name, sprite }) => [name, sprite]));
+    this.characterSprites = new Map(
+      characters.map(({ name, sprite }) => [name, sprite]),
+    );
     this.dialogs = dialogs;
-    this.playback = new TextPlayback(dialogs.map((dialog) => dialog.text), 0.05, onComplete);
+    this.playback = new TextPlayback(
+      dialogs.map((dialog) => dialog.text),
+      0.05,
+      onComplete,
+    );
   }
 
   override update(dt: number, _camera: Camera): void {
@@ -48,7 +62,8 @@ class NPCDialogScene<Speaker extends string> extends Scene {
     const characterWidth = 200;
     const dialog = this.dialogs[this.playback.index];
     const char = this.characterSprites.get(dialog.character);
-    if (!char) throw new Error(`Unknown dialogue speaker "${dialog.character}"`);
+    if (!char)
+      throw new Error(`Unknown dialogue speaker "${dialog.character}"`);
 
     ctx.save();
     const characterHeight = char.size.y * (characterWidth / char.size.x);
