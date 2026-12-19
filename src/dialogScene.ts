@@ -89,7 +89,11 @@ class NPCDialogScene<Speaker extends string> extends Scene {
     ctx.font = "56px m5x7";
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
-    ctx.fillText(dialog.character + ":", new Vec2(40 - width / 2, 40));
+    ctx.fillText(
+      dialog.character + ":",
+      new Vec2(40 - width / 2, 40),
+      width - 80,
+    );
     ctx.font = "40px m5x7";
 
     ctx.fillStyle = "#bababa";

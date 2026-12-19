@@ -54,11 +54,13 @@ test("layers interleave in draw order with independent transforms, opacity, and 
   const native = {
     x: 0,
     y: 0,
+    scaleX: 1,
+    scaleY: 1,
     globalAlpha: 1,
     path: [],
     save() {
-      const { x, y, globalAlpha } = this;
-      stack.push({ x, y, globalAlpha });
+      const { x, y, scaleX, scaleY, globalAlpha } = this;
+      stack.push({ x, y, scaleX, scaleY, globalAlpha });
     },
     restore() {
       Object.assign(this, stack.pop());
@@ -70,8 +72,15 @@ test("layers interleave in draw order with independent transforms, opacity, and 
       this.path.push([x, y]);
     },
     translate(x, y) {
-      this.x += x;
-      this.y += y;
+      this.x += x * this.scaleX;
+      this.y += y * this.scaleY;
+    },
+    scale(x, y) {
+      this.scaleX *= x;
+      this.scaleY *= y;
+    },
+    resetTransform() {
+      Object.assign(this, { x: 0, y: 0, scaleX: 1, scaleY: 1 });
     },
     clearRect(...rect) {
       output.push(["clear", ...rect]);
@@ -79,17 +88,23 @@ test("layers interleave in draw order with independent transforms, opacity, and 
     fillRect(x, y, width, height) {
       output.push([
         "fade",
-        x + this.x,
-        y + this.y,
-        width,
-        height,
+        x * this.scaleX + this.x,
+        y * this.scaleY + this.y,
+        width * this.scaleX,
+        height * this.scaleY,
         this.globalAlpha,
       ]);
     },
   };
 
-  const canvas = { width: 0, height: 0, getContext: () => native };
-  const window = { innerWidth: 800, innerHeight: 600 };
+  const bounds = { width: 1000, height: 500 };
+  const canvas = {
+    width: 0,
+    height: 0,
+    getBoundingClientRect: () => bounds,
+    getContext: () => native,
+  };
+  const window = { devicePixelRatio: 1 };
   const originalWindow = globalThis.window;
   globalThis.window = window;
   t.after(() => {
@@ -107,7 +122,8 @@ test("layers interleave in draw order with independent transforms, opacity, and 
           native.y,
           ctx.globalAlpha,
           native.path.length,
-          viewport.width,
+          viewport,
+          ctx.imageSmoothingEnabled,
         ]);
         ctx.translate(new Vec2(100, 200));
         ctx.globalAlpha = 0.25;
@@ -123,24 +139,48 @@ test("layers interleave in draw order with independent transforms, opacity, and 
     layer("effects", "world"),
   ];
   const camera = { position: new Vec2(30, -15) };
+  const landscape = { width: 2000, height: 1000 };
   renderer.render(layers, camera, 0.5);
   assert.deepEqual(output, [
-    ["clear", 0, 0, 800, 600],
-    ["terrain", 370, 315, 1, 0, 800],
-    ["hud", 400, 300, 1, 0, 800],
-    ["effects", 370, 315, 1, 0, 800],
-    ["fade", 0, 0, 800, 600, 0.5],
+    ["clear", 0, 0, 1000, 500],
+    ["terrain", 485, 257.5, 1, 0, landscape, false],
+    ["hud", 500, 250, 1, 0, landscape, false],
+    ["effects", 485, 257.5, 1, 0, landscape, false],
+    ["fade", 0, 0, 1000, 500, 0.5],
   ]);
 
   output.length = 0;
   camera.position.x = 80;
-  window.innerWidth = 840;
+  bounds.width = 300;
+  bounds.height = 600;
+  window.devicePixelRatio = 3;
+  native.imageSmoothingEnabled = true;
   renderer.render(layers, camera);
-  assert.equal(canvas.width, 840);
+  const portrait = { width: 500, height: 1000 };
+  assert.equal(canvas.width, 900);
+  assert.equal(canvas.height, 1800);
   assert.deepEqual(output, [
-    ["clear", 0, 0, 840, 600],
-    ["terrain", 340, 315, 1, 0, 840],
-    ["hud", 420, 300, 1, 0, 840],
-    ["effects", 340, 315, 1, 0, 840],
+    ["clear", 0, 0, 900, 1800],
+    ["terrain", 306, 927, 1, 0, portrait, false],
+    ["hud", 450, 900, 1, 0, portrait, false],
+    ["effects", 306, 927, 1, 0, portrait, false],
   ]);
+});
+
+test("pointer coordinates use the current canvas bounds in CSS pixels", () => {
+  const bounds = { left: 56, top: 0, width: 600, height: 500 };
+  const renderer = new Renderer({
+    getContext: () => ({}),
+    getBoundingClientRect: () => bounds,
+  });
+
+  assert.deepEqual(renderer.toGamePosition(56, 0), new Vec2(0, 0));
+  assert.deepEqual(renderer.toGamePosition(356, 250), new Vec2(600, 500));
+  assert.equal(renderer.toGamePosition(55, 250), null);
+  assert.equal(renderer.toGamePosition(656, 250), null);
+
+  Object.assign(bounds, { left: 0, top: 300, width: 300, height: 600 });
+  assert.deepEqual(renderer.toGamePosition(150, 600), new Vec2(250, 500));
+  assert.equal(renderer.toGamePosition(100, 299), null);
+  assert.equal(renderer.toGamePosition(100, 900), null);
 });

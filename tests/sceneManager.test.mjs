@@ -66,8 +66,8 @@ class TestScene extends Scene {
     this.events.push([this.id, "keyup", key]);
   }
 
-  onClick() {
-    this.events.push([this.id, "click"]);
+  onClick({ x, y }, left) {
+    this.events.push([this.id, "click", x, y, left]);
   }
 }
 
@@ -259,6 +259,8 @@ test("a fade hands off at full cover, freezes updates, and consumes transition i
   const ctx = {
     clearRect() {},
     beginPath() {},
+    resetTransform() {},
+    scale() {},
     save() {},
     restore() {},
     translate() {},
@@ -267,10 +269,16 @@ test("a fade hands off at full cover, freezes updates, and consumes transition i
     },
   };
   canvas.getContext = () => ctx;
+  canvas.getBoundingClientRect = () => ({
+    left: 20,
+    top: 40,
+    width: 800,
+    height: 500,
+  });
 
   const oldWindow = globalThis.window;
   const oldDocument = globalThis.document;
-  globalThis.window = { innerWidth: 800, innerHeight: 600 };
+  globalThis.window = { devicePixelRatio: 1 };
   globalThis.document = document;
   try {
     const engine = new Engine(
@@ -292,6 +300,21 @@ test("a fade hands off at full cover, freezes updates, and consumes transition i
       return event.defaultPrevented;
     }
 
+    function pointer(
+      type,
+      { x = 420, y = 290, button = 0, isPrimary = true } = {},
+    ) {
+      canvas.dispatchEvent(
+        Object.assign(new Event(type), {
+          clientX: x,
+          clientY: y,
+          button,
+          pointerId: 1,
+          isPrimary,
+        }),
+      );
+    }
+
     assert.equal(key("keydown"), true);
     assert.equal(key("keydown", false, "ArrowRight"), true);
     engine.loop(0.01);
@@ -303,15 +326,12 @@ test("a fade hands off at full cover, freezes updates, and consumes transition i
           id === "first" && event === "keyup" && name === "ArrowRight",
       ),
     );
-    const click = Object.assign(new Event("click"), {
-      clientX: 20,
-      clientY: 40,
-    });
-    canvas.dispatchEvent(click);
+    pointer("pointerdown");
+    pointer("pointerup");
 
     engine.loop(0.25);
     assert.equal(engine.scenes.active.id, "first");
-    assert.deepEqual(events.at(-1), ["fade", 0.5, -400, -300, 800, 600]);
+    assert.deepEqual(events.at(-1), ["fade", 0.5, -800, -500, 1600, 1000]);
     engine.loop(0.3);
     assert.equal(engine.scenes.active.id, "second");
     assert.deepEqual(events.slice(-5), [
@@ -319,10 +339,10 @@ test("a fade hands off at full cover, freezes updates, and consumes transition i
       ["second", "enter"],
       ["second", "screen"],
       ["second", "world"],
-      ["fade", 1, -400, -300, 800, 600],
+      ["fade", 1, -800, -500, 1600, 1000],
     ]);
     engine.loop(0.25);
-    assert.deepEqual(events.at(-1), ["fade", 0.5, -400, -300, 800, 600]);
+    assert.deepEqual(events.at(-1), ["fade", 0.5, -800, -500, 1600, 1000]);
     engine.loop(0.25);
     assert.equal(engine.scenes.fadeOpacity, 0);
     assert.equal(engine.scenes.inputScene.id, "second");
@@ -351,6 +371,27 @@ test("a fade hands off at full cover, freezes updates, and consumes transition i
       ["second", "screen"],
       ["second", "world"],
     ]);
+
+    pointer("pointerdown");
+    pointer("pointerup", { x: 0 });
+    pointer("pointerdown", { x: 0 });
+    pointer("pointerup");
+    pointer("pointerdown", { isPrimary: false });
+    pointer("pointerup");
+    pointer("pointerdown");
+    pointer("pointercancel");
+    pointer("pointerup");
+    pointer("pointerdown");
+    pointer("pointerup");
+    pointer("pointerdown", { button: 2 });
+    pointer("pointerup", { button: 2 });
+    assert.deepEqual(
+      events.filter(([, event]) => event === "click"),
+      [
+        ["second", "click", 800, 500, true],
+        ["second", "click", 800, 500, false],
+      ],
+    );
   } finally {
     globalThis.window = oldWindow;
     globalThis.document = oldDocument;

@@ -86,6 +86,10 @@ class RenderingContext {
     this.#canvasContext.restore();
   }
 
+  resetTransform(): void {
+    this.#canvasContext.resetTransform();
+  }
+
   translate(offset: Vec2): void {
     this.#canvasContext.translate(offset.x, offset.y);
   }

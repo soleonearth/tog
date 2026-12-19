@@ -1,6 +1,5 @@
 import Renderer from "./renderer";
 import SceneManager from "./sceneManager";
-import Vec2 from "./vec2";
 import type { SceneAssets } from "./assets/store";
 import type Scene from "./scene";
 import type { SceneRegistry } from "./sceneManager";
@@ -48,14 +47,26 @@ class Engine<
   }
 
   attachEventListeners(): void {
-    this.renderer.canvas.addEventListener("click", (e) => {
-      e.preventDefault();
-      this.scenes.inputScene?.onClick(new Vec2(e.clientX, e.clientY), true);
+    const { canvas } = this.renderer;
+    const pointerButtons = new Map<number, number>();
+    canvas.addEventListener("pointerdown", (e) => {
+      if (!e.isPrimary || (e.button !== 0 && e.button !== 2)) return;
+      if (!this.renderer.toGamePosition(e.clientX, e.clientY)) return;
+      pointerButtons.set(e.pointerId, e.button);
     });
-    this.renderer.canvas.addEventListener("contextmenu", (e) => {
-      e.preventDefault();
-      this.scenes.inputScene?.onClick(new Vec2(e.clientX, e.clientY), false);
+    canvas.addEventListener("pointerup", (e) => {
+      const button = pointerButtons.get(e.pointerId);
+      pointerButtons.delete(e.pointerId);
+      if (button === undefined || e.button !== button) return;
+
+      const position = this.renderer.toGamePosition(e.clientX, e.clientY);
+      if (position) this.scenes.inputScene?.onClick(position, button === 0);
     });
+    const cancelPress = (e: PointerEvent) => pointerButtons.delete(e.pointerId);
+    canvas.addEventListener("pointerleave", cancelPress);
+    canvas.addEventListener("pointercancel", cancelPress);
+    canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
     document.addEventListener("keyup", (e) => {
       const id = e.code || e.key;
       const press = this.#heldKeys.get(id);

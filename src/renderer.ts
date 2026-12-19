@@ -4,6 +4,8 @@ import type Camera from "./camera";
 
 export type RenderViewport = Readonly<{ width: number; height: number }>;
 
+const virtualHeight = 1000;
+
 /** Screen coordinates start at the viewport center. World coordinates also follow the camera. */
 export type RenderLayer = Readonly<{
   id: string;
@@ -25,21 +27,42 @@ class Renderer {
     this.ctx = new RenderingContext(ctx);
   }
 
+  /** Map browser coordinates to virtual coordinates measured from the top left. */
+  toGamePosition(clientX: number, clientY: number): Vec2 | null {
+    const { left, top, width, height } = this.canvas.getBoundingClientRect();
+    const x = clientX - left;
+    const y = clientY - top;
+    if (x < 0 || y < 0 || x >= width || y >= height) return null;
+
+    const scale = virtualHeight / height;
+    return new Vec2(x * scale, y * scale);
+  }
+
   render(
     layers: readonly RenderLayer[],
     camera: Camera,
     fadeOpacity = 0,
   ): void {
-    const viewport = { width: window.innerWidth, height: window.innerHeight };
-    if (this.canvas.width !== viewport.width)
-      this.canvas.width = viewport.width;
-    if (this.canvas.height !== viewport.height)
-      this.canvas.height = viewport.height;
+    const { width, height } = this.canvas.getBoundingClientRect();
+    if (width <= 0 || height <= 0) return;
+    const viewport: RenderViewport = {
+      width: (width / height) * virtualHeight,
+      height: virtualHeight,
+    };
+    const dpr = window.devicePixelRatio || 1;
+    const backingWidth = Math.max(1, Math.round(width * dpr));
+    const backingHeight = Math.max(1, Math.round(height * dpr));
+    if (this.canvas.width !== backingWidth) this.canvas.width = backingWidth;
+    if (this.canvas.height !== backingHeight)
+      this.canvas.height = backingHeight;
 
-    this.ctx.clearRect(
-      new Vec2(0, 0),
-      new Vec2(viewport.width, viewport.height),
+    this.ctx.resetTransform();
+    this.ctx.clearRect(new Vec2(0, 0), new Vec2(backingWidth, backingHeight));
+    // Correct for backing-store rounding so the displayed scale stays uniform.
+    this.ctx.scale(
+      new Vec2(backingWidth / viewport.width, backingHeight / viewport.height),
     );
+    this.ctx.imageSmoothingEnabled = false;
     for (const layer of layers) {
       this.#drawLayer(layer, viewport, camera);
     }
