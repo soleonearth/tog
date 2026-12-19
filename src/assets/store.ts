@@ -1,8 +1,8 @@
 import type { AssetManifest, LoadedAssets } from "./asset";
 
-export type AssetReader<Values> = {
+export interface AssetReader<Values> {
   get<Key extends Extract<keyof Values, string>>(name: Key): Values[Key];
-};
+}
 
 export type AssetLoadProgress = Readonly<{
   name: string;

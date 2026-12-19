@@ -1,9 +1,13 @@
+import {
+  BamSpriteAssets,
+  MergeAssets,
+  RachelSpriteAssets,
+} from "../assets/assets";
 import DialogScene from "../dialogScene";
 import Vec2 from "../vec2";
-import type { PlayerSpriteAssets } from "../player";
 
 function scene002Rachel(
-  assetStore: PlayerSpriteAssets,
+  assetStore: MergeAssets<[BamSpriteAssets, RachelSpriteAssets]>,
   onComplete?: () => void,
 ) {
   return new DialogScene(
@@ -11,7 +15,7 @@ function scene002Rachel(
       {
         name: "Bam",
         sprite: {
-          image: assetStore.get("playerSprite"),
+          image: assetStore.get("bamSprite"),
           start: new Vec2(40, 40),
           size: new Vec2(20, 20),
         },
@@ -19,7 +23,7 @@ function scene002Rachel(
       {
         name: "Rachel",
         sprite: {
-          image: assetStore.get("playerSprite"),
+          image: assetStore.get("rachelSprite"),
           start: new Vec2(40, 40),
           size: new Vec2(20, 20),
         },

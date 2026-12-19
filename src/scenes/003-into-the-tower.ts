@@ -6,9 +6,9 @@ import floorBackdrop from "./floorBackdrop";
 import Vec2 from "../vec2";
 import type RenderingContext from "../renderingContext";
 import type Camera from "../camera";
-import type { PlayerSpriteAssets } from "../player";
 import type { SpawnPoint } from "../sceneManager";
 import { AnimationClip, defineClip, keyframeClip, lerp } from "../animation";
+import { BamSpriteAssets } from "../assets/assets";
 
 class Scene003IntoTheTower extends Scene {
   override readonly layers: Scene["layers"] = [
@@ -69,7 +69,7 @@ class Scene003IntoTheTower extends Scene {
   };
 
   constructor(
-    assetStore: PlayerSpriteAssets,
+    assetStore: BamSpriteAssets,
     onEnterGate: () => void,
     spawn?: SpawnPoint,
   ) {

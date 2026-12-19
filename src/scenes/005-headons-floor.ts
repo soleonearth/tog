@@ -2,9 +2,9 @@ import Scene from "../scene";
 import Player from "../player";
 import floorBackdrop from "./floorBackdrop";
 import type Camera from "../camera";
-import type { PlayerSpriteAssets } from "../player";
 import type { SpawnPoint } from "../sceneManager";
 import type Vec2 from "../vec2";
+import { BamSpriteAssets } from "../assets/assets";
 
 class Scene005HeadonsFloor extends Scene {
   override readonly layers: Scene["layers"] = [
@@ -18,7 +18,7 @@ class Scene005HeadonsFloor extends Scene {
 
   readonly player: Player;
 
-  constructor(assetStore: PlayerSpriteAssets, spawn?: SpawnPoint) {
+  constructor(assetStore: BamSpriteAssets, spawn?: SpawnPoint) {
     super();
     this.player = new Player(assetStore, spawn);
   }

@@ -3,11 +3,7 @@ import { defineSpriteClips } from "./spriteClips";
 import Vec2 from "./vec2";
 import type RenderingContext from "./renderingContext";
 import type { PlaybackHooks } from "./animation";
-import type { AssetReader } from "./assets/store";
-
-export type PlayerSpriteAssets = AssetReader<{
-  playerSprite: HTMLImageElement;
-}>;
+import { BamSpriteAssets } from "./assets/assets";
 
 enum PlayerState {
   Idle = "idle",
@@ -16,17 +12,7 @@ enum PlayerState {
 
 const playerClips = defineSpriteClips({
   idle: { row: 0, frameCount: 6, frameSeconds: 0.1, loop: true },
-  walk: { row: 1, frameCount: 7, frameSeconds: 0.1, loop: true },
-  attack_0: { row: 2, frameCount: 6, frameSeconds: 0.1 },
-  attack_1: { row: 3, frameCount: 6, frameSeconds: 0.1 },
-  // The old ten-frame clip ended with a transparent frame beyond the atlas.
-  attack_2: {
-    row: 4,
-    frames: [0, 1, 2, 3, 4, 5, 6, 7, 8, null],
-    frameSeconds: 0.1,
-  },
-  hurt: { row: 5, frameCount: 4, frameSeconds: 0.1 },
-  death: { row: 6, frameCount: 4, frameSeconds: 0.1 },
+  walk: { row: 1, frameCount: 6, frameSeconds: 0.1, loop: true },
 });
 
 class Player {
@@ -51,12 +37,12 @@ class Player {
   static center = Player.hitbox.from.add(Player.hitbox.to).scale(0.5);
   static feet = new Vec2(this.center.x, this.center.y + 35);
   constructor(
-    assetStore: PlayerSpriteAssets,
+    assetStore: BamSpriteAssets,
     spawn?: Readonly<Pick<Vec2, "x" | "y">>,
   ) {
     this.position = new Vec2(spawn?.x ?? 0, spawn?.y ?? 0);
     this.sprite = new Sprite(
-      assetStore.get("playerSprite"),
+      assetStore.get("bamSprite"),
       new Vec2(100, 100),
       playerClips,
       "idle",

@@ -13,7 +13,9 @@ export type GameSceneId =
 
 function createGame() {
   const manifest = {
-    playerSprite: new ImageAsset("assets/sprites/player.png"),
+    bamSprite: new ImageAsset("assets/sprites/bam.png"),
+    rachelSprite: new ImageAsset("assets/sprites/rachel.png"),
+    headonSprite: new ImageAsset("assets/sprites/headon.png"),
     font: new FontAsset("assets/fonts/m5x7.ttf"),
   };
   const assets = new AssetStore(manifest);
@@ -25,24 +27,24 @@ function createGame() {
       exits: { finished: { to: "rachel" } },
     },
     rachel: {
-      assets: ["font", "playerSprite"],
+      assets: ["font", "bamSprite", "rachelSprite"],
       create: (exit) => scene002Rachel(assets, exit("finished")),
       exits: { finished: { to: "into-the-tower", spawn: "entry" } },
     },
     "into-the-tower": {
-      assets: ["font", "playerSprite"],
+      assets: ["font", "bamSprite"],
       create: (exit, { spawn }) =>
         new Scene003IntoTheTower(assets, exit("enter-gate"), spawn),
       spawns: { entry: { x: 0, y: 0 } },
       exits: { "enter-gate": { to: "headons-intro" } },
     },
     "headons-intro": {
-      assets: ["font", "playerSprite"],
+      assets: ["font", "bamSprite", "headonSprite"],
       create: (exit) => scene004HeadonsIntro(assets, exit("finished")),
       exits: { finished: { to: "headons-floor", spawn: "entry" } },
     },
     "headons-floor": {
-      assets: ["playerSprite"],
+      assets: ["bamSprite"],
       create: (_exit, { spawn }) => new Scene005HeadonsFloor(assets, spawn),
       spawns: { entry: { x: 0, y: 0 } },
     },

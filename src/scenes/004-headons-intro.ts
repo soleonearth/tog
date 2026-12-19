@@ -1,9 +1,13 @@
+import {
+  BamSpriteAssets,
+  HeadonSpriteAssets,
+  MergeAssets,
+} from "../assets/assets";
 import DialogScene from "../dialogScene";
 import Vec2 from "../vec2";
-import type { PlayerSpriteAssets } from "../player";
 
 function scene004HeadonsIntro(
-  assetStore: PlayerSpriteAssets,
+  assetStore: MergeAssets<[BamSpriteAssets, HeadonSpriteAssets]>,
   onComplete?: () => void,
 ) {
   return new DialogScene(
@@ -11,7 +15,7 @@ function scene004HeadonsIntro(
       {
         name: "Bam",
         sprite: {
-          image: assetStore.get("playerSprite"),
+          image: assetStore.get("bamSprite"),
           start: new Vec2(40, 40),
           size: new Vec2(20, 20),
         },
@@ -19,7 +23,7 @@ function scene004HeadonsIntro(
       {
         name: "[Unnamed Rabbit Like Person]",
         sprite: {
-          image: assetStore.get("playerSprite"),
+          image: assetStore.get("headonSprite"),
           start: new Vec2(40, 40),
           size: new Vec2(20, 20),
         },
@@ -27,7 +31,7 @@ function scene004HeadonsIntro(
       {
         name: "Headon",
         sprite: {
-          image: assetStore.get("playerSprite"),
+          image: assetStore.get("headonSprite"),
           start: new Vec2(40, 40),
           size: new Vec2(20, 20),
         },
