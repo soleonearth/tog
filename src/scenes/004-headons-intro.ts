@@ -16,24 +16,24 @@ function scene004HeadonsIntro(
         name: "Bam",
         sprite: {
           image: assetStore.get("bamSprite"),
-          start: new Vec2(40, 40),
-          size: new Vec2(20, 20),
+          start: new Vec2(40, 35),
+          size: new Vec2(20, 25),
         },
       },
       {
         name: "[Unnamed Rabbit Like Person]",
         sprite: {
           image: assetStore.get("headonSprite"),
-          start: new Vec2(40, 40),
-          size: new Vec2(20, 20),
+          start: new Vec2(40, 35),
+          size: new Vec2(20, 25),
         },
       },
       {
         name: "Headon",
         sprite: {
           image: assetStore.get("headonSprite"),
-          start: new Vec2(40, 40),
-          size: new Vec2(20, 20),
+          start: new Vec2(40, 35),
+          size: new Vec2(20, 25),
         },
       },
     ],

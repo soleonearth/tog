@@ -16,16 +16,16 @@ function scene002Rachel(
         name: "Bam",
         sprite: {
           image: assetStore.get("bamSprite"),
-          start: new Vec2(40, 40),
-          size: new Vec2(20, 20),
+          start: new Vec2(40, 35),
+          size: new Vec2(20, 25),
         },
       },
       {
         name: "Rachel",
         sprite: {
           image: assetStore.get("rachelSprite"),
-          start: new Vec2(40, 40),
-          size: new Vec2(20, 20),
+          start: new Vec2(40, 35),
+          size: new Vec2(20, 25),
         },
       },
     ],
