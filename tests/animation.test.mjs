@@ -218,10 +218,62 @@ test("a tween can retarget mid-flight and the gate uses one region for animation
   assert.equal(gateEntries, 0);
   assert.equal(step(851, 0.15), 0.5);
   assert.equal(step(851, 0.075), 0.75);
-  scene.keyUp("e");
-  assert.equal(gateEntries, 1);
   assert.equal(step(850, 0), 0.75);
   assert.equal(step(850, 0.15), 0.375);
   assert.equal(step(851, 0), 0.375);
   assert.equal(step(851, 0.3), 1);
+
+  assert.equal(scene.canWalk, true);
+  scene.keyDown("ArrowRight");
+  scene.setTouchMovement("left", true);
+  assert.equal(scene.player.facing, "left");
+  scene.setTouchMovement("left", false);
+  assert.equal(scene.player.facing, "right");
+  scene.setTouchMovement("right", true);
+  scene.keyUp("ArrowRight");
+  assert.equal(scene.player.state, "walking");
+
+  scene.keyUp("e");
+  assert.equal(scene.canWalk, false);
+  assert.equal(scene.player.pressedKeys.size, 0);
+  scene.setTouchMovement("left", true);
+  assert.equal(scene.player.pressedKeys.size, 0);
+  assert.equal(gateEntries, 0);
+  scene.update(4, camera);
+  assert.equal(gateEntries, 0);
+  scene.update(1, camera);
+  assert.equal(gateEntries, 1);
+});
+
+test("a mobile gate tap requires the prompt bounds and walking into range", (t) => {
+  const originalMatchMedia = globalThis.matchMedia;
+  globalThis.matchMedia = () => ({ matches: true });
+  t.after(() => {
+    globalThis.matchMedia = originalMatchMedia;
+  });
+
+  let gateEntries = 0;
+  const scene = new TowerApproach(
+    { get: () => ({ naturalWidth: 900, naturalHeight: 700 }) },
+    () => { gateEntries++; },
+    { x: 850, y: 0 },
+  );
+  const camera = new Camera();
+  const screenPoint = new Vec2(50, 50);
+  const prompt = new Vec2(900, -140);
+  scene.onClick(screenPoint, true, prompt);
+  assert.equal(scene.canWalk, true);
+
+  scene.player.position.x = 875;
+  scene.onClick(screenPoint, true, new Vec2(941, -140));
+  scene.onClick(screenPoint, false, prompt);
+  assert.equal(scene.canWalk, true);
+
+  scene.onClick(screenPoint, true, prompt);
+  assert.equal(scene.canWalk, false);
+  scene.update(4, camera);
+  scene.onClick(screenPoint, true, prompt);
+  assert.equal(gateEntries, 0);
+  scene.update(1, camera);
+  assert.equal(gateEntries, 1);
 });

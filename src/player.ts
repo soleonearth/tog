@@ -10,6 +10,8 @@ enum PlayerState {
   Walking = "walking",
 }
 
+export type MovementDirection = "left" | "right";
+
 const playerClips = defineSpriteClips({
   idle: { row: 0, frameCount: 6, frameSeconds: 0.1, loop: true },
   walk: { row: 1, frameCount: 6, frameSeconds: 0.1, loop: true },
@@ -110,7 +112,10 @@ class Player {
 
     this.state = PlayerState.Walking;
     this.sprite.play("walk");
-    this.facing = key === "a" || key === "ArrowLeft" ? "left" : "right";
+    this.facing =
+      key === "a" || key === "ArrowLeft" || key === "touch-left"
+        ? "left"
+        : "right";
   }
 
   keyUp(key: string): void {
@@ -120,11 +125,20 @@ class Player {
 
   keyDown(key: string): boolean {
     if (!["a", "d", "ArrowLeft", "ArrowRight"].includes(key)) return false;
-    if (this.pressedKeys.has(key)) return true;
+    this.#pressMovement(key);
+    return true;
+  }
 
+  setTouchMovement(direction: MovementDirection, pressed: boolean): void {
+    const key = `touch-${direction}`;
+    if (pressed) this.#pressMovement(key);
+    else this.keyUp(key);
+  }
+
+  #pressMovement(key: string): void {
+    if (this.pressedKeys.has(key)) return;
     this.pressedKeys.add(key);
     this.updateMovement();
-    return true;
   }
 }
 

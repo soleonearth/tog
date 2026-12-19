@@ -1,5 +1,5 @@
 import Scene from "../scene";
-import Player from "../player";
+import Player, { type MovementDirection } from "../player";
 import floorBackdrop from "./floorBackdrop";
 import type Camera from "../camera";
 import type { SpawnPoint } from "../sceneManager";
@@ -21,6 +21,17 @@ class Scene005HeadonsFloor extends Scene {
   constructor(assetStore: BamSpriteAssets, spawn?: SpawnPoint) {
     super();
     this.player = new Player(assetStore, spawn);
+  }
+
+  override get canWalk(): boolean {
+    return true;
+  }
+
+  override setTouchMovement(
+    direction: MovementDirection,
+    pressed: boolean,
+  ): void {
+    this.player.setTouchMovement(direction, pressed);
   }
 
   override update(dt: number, camera: Camera): void {

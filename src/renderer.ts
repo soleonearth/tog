@@ -6,6 +6,10 @@ export type RenderViewport = Readonly<{ width: number; height: number }>;
 
 const virtualHeight = 800;
 
+function getViewport(width: number, height: number): RenderViewport {
+  return { width: (width / height) * virtualHeight, height: virtualHeight };
+}
+
 /** Screen coordinates start at the viewport center. World coordinates also follow the camera. */
 export type RenderLayer = Readonly<{
   id: string;
@@ -38,6 +42,14 @@ class Renderer {
     return new Vec2(x * scale, y * scale);
   }
 
+  /** Convert a virtual screen point by reversing the world-layer transform. */
+  toWorldPosition(position: Vec2, camera: Camera): Vec2 {
+    const { width, height } = this.canvas.getBoundingClientRect();
+    const viewport = getViewport(width, height);
+    const center = new Vec2(viewport.width / 2, viewport.height / 2);
+    return position.sub(center).add(camera.position);
+  }
+
   render(
     layers: readonly RenderLayer[],
     camera: Camera,
@@ -45,10 +57,7 @@ class Renderer {
   ): void {
     const { width, height } = this.canvas.getBoundingClientRect();
     if (width <= 0 || height <= 0) return;
-    const viewport: RenderViewport = {
-      width: (width / height) * virtualHeight,
-      height: virtualHeight,
-    };
+    const viewport = getViewport(width, height);
     const dpr = window.devicePixelRatio || 1;
     const backingWidth = Math.max(1, Math.round(width * dpr));
     const backingHeight = Math.max(1, Math.round(height * dpr));

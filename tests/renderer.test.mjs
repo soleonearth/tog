@@ -13,6 +13,7 @@ const { default: RenderingContext } = await server.ssrLoadModule(
   "/src/renderingContext.ts",
 );
 const { default: Vec2 } = await server.ssrLoadModule("/src/vec2.ts");
+const { default: TouchControls } = await server.ssrLoadModule("/src/touchControls.ts");
 
 test("rendering context forwards vector coordinates and preserves canvas argument order", () => {
   const calls = [];
@@ -139,13 +140,13 @@ test("layers interleave in draw order with independent transforms, opacity, and 
     layer("effects", "world"),
   ];
   const camera = { position: new Vec2(30, -15) };
-  const landscape = { width: 2000, height: 1000 };
+  const landscape = { width: 1600, height: 800 };
   renderer.render(layers, camera, 0.5);
   assert.deepEqual(output, [
     ["clear", 0, 0, 1000, 500],
-    ["terrain", 485, 257.5, 1, 0, landscape, false],
+    ["terrain", 481.25, 259.375, 1, 0, landscape, false],
     ["hud", 500, 250, 1, 0, landscape, false],
-    ["effects", 485, 257.5, 1, 0, landscape, false],
+    ["effects", 481.25, 259.375, 1, 0, landscape, false],
     ["fade", 0, 0, 1000, 500, 0.5],
   ]);
 
@@ -156,14 +157,14 @@ test("layers interleave in draw order with independent transforms, opacity, and 
   window.devicePixelRatio = 3;
   native.imageSmoothingEnabled = true;
   renderer.render(layers, camera);
-  const portrait = { width: 500, height: 1000 };
+  const portrait = { width: 400, height: 800 };
   assert.equal(canvas.width, 900);
   assert.equal(canvas.height, 1800);
   assert.deepEqual(output, [
     ["clear", 0, 0, 900, 1800],
-    ["terrain", 306, 927, 1, 0, portrait, false],
+    ["terrain", 270, 933.75, 1, 0, portrait, false],
     ["hud", 450, 900, 1, 0, portrait, false],
-    ["effects", 306, 927, 1, 0, portrait, false],
+    ["effects", 270, 933.75, 1, 0, portrait, false],
   ]);
 });
 
@@ -175,12 +176,68 @@ test("pointer coordinates use the current canvas bounds in CSS pixels", () => {
   });
 
   assert.deepEqual(renderer.toGamePosition(56, 0), new Vec2(0, 0));
-  assert.deepEqual(renderer.toGamePosition(356, 250), new Vec2(600, 500));
+  assert.deepEqual(renderer.toGamePosition(356, 250), new Vec2(480, 400));
   assert.equal(renderer.toGamePosition(55, 250), null);
   assert.equal(renderer.toGamePosition(656, 250), null);
 
   Object.assign(bounds, { left: 0, top: 300, width: 300, height: 600 });
-  assert.deepEqual(renderer.toGamePosition(150, 600), new Vec2(250, 500));
+  assert.deepEqual(renderer.toGamePosition(150, 600), new Vec2(200, 400));
   assert.equal(renderer.toGamePosition(100, 299), null);
   assert.equal(renderer.toGamePosition(100, 900), null);
+
+  const camera = { position: new Vec2(840, 20) };
+  const tap = renderer.toGamePosition(195, 480);
+  assert.deepEqual(renderer.toWorldPosition(tap, camera), new Vec2(900, -140));
+});
+
+test("canvas touch controls hit the drawn buttons and release when walking ends", (t) => {
+  const originalMatchMedia = globalThis.matchMedia;
+  const media = { matches: true };
+  globalThis.matchMedia = () => media;
+  t.after(() => { globalThis.matchMedia = originalMatchMedia; });
+
+  const captured = new Set();
+  const controls = new TouchControls({
+    clientHeight: 800,
+    setPointerCapture: (id) => captured.add(id),
+    hasPointerCapture: (id) => captured.has(id),
+    releasePointerCapture: (id) => captured.delete(id),
+  });
+  const movement = [];
+  const scene = {
+    canWalk: true,
+    setTouchMovement: (...args) => movement.push(args),
+  };
+  const rectangles = [];
+  const ctx = new RenderingContext({
+    fillRect: (...args) => rectangles.push(args),
+    beginPath() {},
+    moveTo() {},
+    lineTo() {},
+    closePath() {},
+    fill() {},
+  });
+
+  controls.update(scene);
+  assert.equal(controls.layer.space, "screen");
+  controls.layer.draw({ width: 400, height: 800 }, ctx);
+  assert.deepEqual(rectangles[0], [-62, 280, 56, 56]);
+  assert.deepEqual(rectangles[2], [6, 280, 56, 56]);
+  assert.equal(controls.press(new Vec2(200, 708), 1), false);
+  assert.equal(controls.press(new Vec2(166, 708), 1), true);
+  assert.equal(controls.press(new Vec2(234, 708), 2), true);
+  assert.equal(controls.release(1), true);
+  assert.deepEqual(captured, new Set([2]));
+
+  scene.canWalk = false;
+  controls.update(scene);
+  assert.equal(controls.layer, null);
+  assert.equal(controls.isHeld, false);
+  assert.equal(captured.size, 0);
+  assert.deepEqual(movement, [["left", true], ["right", true], ["left", false], ["right", false]]);
+
+  scene.canWalk = true;
+  media.matches = false;
+  controls.update(scene);
+  assert.equal(controls.layer, null);
 });

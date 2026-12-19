@@ -1,5 +1,6 @@
 import Renderer from "./renderer";
 import SceneManager from "./sceneManager";
+import TouchControls from "./touchControls";
 import type { SceneAssets } from "./assets/store";
 import type Scene from "./scene";
 import type { SceneRegistry } from "./sceneManager";
@@ -17,6 +18,7 @@ class Engine<
   readonly renderer: Renderer;
   readonly scenes: SceneManager<SceneId, AssetKey>;
   readonly #heldKeys = new Map<string, KeyPress>();
+  readonly #touchControls: TouchControls;
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -26,6 +28,7 @@ class Engine<
   ) {
     this.renderer = new Renderer(canvas);
     this.scenes = new SceneManager(scenes, startId, spawn, assets);
+    this.#touchControls = new TouchControls(canvas);
     this.attachEventListeners();
   }
 
@@ -42,29 +45,55 @@ class Engine<
 
   loop(dt: number): void {
     this.scenes.update(dt);
+    this.#touchControls.update(this.scenes.inputScene);
     const { layers, camera, fadeOpacity } = this.scenes.renderView;
-    this.renderer.render(layers, camera, fadeOpacity);
+    const controls = this.#touchControls.layer;
+    this.renderer.render(
+      controls ? [...layers, controls] : layers,
+      camera,
+      fadeOpacity,
+    );
   }
 
   attachEventListeners(): void {
     const { canvas } = this.renderer;
     const pointerButtons = new Map<number, number>();
     canvas.addEventListener("pointerdown", (e) => {
-      if (!e.isPrimary || (e.button !== 0 && e.button !== 2)) return;
-      if (!this.renderer.toGamePosition(e.clientX, e.clientY)) return;
+      if (e.button !== 0 && e.button !== 2) return;
+      const position = this.renderer.toGamePosition(e.clientX, e.clientY);
+      if (!position) return;
+      if (e.button === 0 && this.#touchControls.press(position, e.pointerId)) {
+        e.preventDefault();
+        return;
+      }
+
+      // A finger holding a movement button can stay down while another taps the game.
+      const holdingMovement =
+        e.pointerType === "touch" && this.#touchControls.isHeld;
+      if (!e.isPrimary && !holdingMovement) return;
       pointerButtons.set(e.pointerId, e.button);
     });
     canvas.addEventListener("pointerup", (e) => {
+      if (this.#touchControls.release(e.pointerId)) return;
       const button = pointerButtons.get(e.pointerId);
       pointerButtons.delete(e.pointerId);
       if (button === undefined || e.button !== button) return;
 
       const position = this.renderer.toGamePosition(e.clientX, e.clientY);
-      if (position) this.scenes.inputScene?.onClick(position, button === 0);
+      const scene = this.scenes.inputScene;
+      if (!position || !scene) return;
+
+      const { camera } = this.scenes.renderView;
+      const worldPosition = this.renderer.toWorldPosition(position, camera);
+      scene.onClick(position, button === 0, worldPosition);
     });
-    const cancelPress = (e: PointerEvent) => pointerButtons.delete(e.pointerId);
-    canvas.addEventListener("pointerleave", cancelPress);
+    canvas.addEventListener("pointerleave", (e) => pointerButtons.delete(e.pointerId));
+    const cancelPress = (e: PointerEvent) => {
+      this.#touchControls.release(e.pointerId);
+      pointerButtons.delete(e.pointerId);
+    };
     canvas.addEventListener("pointercancel", cancelPress);
+    canvas.addEventListener("lostpointercapture", cancelPress);
     canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
     document.addEventListener("keyup", (e) => {

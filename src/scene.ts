@@ -1,6 +1,7 @@
 import Vec2 from "./vec2";
 import type RenderingContext from "./renderingContext";
 import type Camera from "./camera";
+import type { MovementDirection } from "./player";
 import type { RenderLayer, RenderViewport } from "./renderer";
 
 abstract class Scene {
@@ -19,9 +20,15 @@ abstract class Scene {
 
   onTransitionCancelled(): void {}
 
+  get canWalk(): boolean {
+    return false;
+  }
+
+  setTouchMovement(_direction: MovementDirection, _pressed: boolean): void {}
+
   abstract update(dt: number, camera: Camera): void;
 
-  abstract onClick(position: Vec2, left: boolean): void;
+  abstract onClick(position: Vec2, left: boolean, worldPosition?: Vec2): void;
 
   abstract keyUp(key: string): void;
 

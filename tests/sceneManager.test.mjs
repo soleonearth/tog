@@ -226,7 +226,7 @@ test("a story choice branches on shared progress and returns through named spawn
   scenes.update(4.4);
   firstVisit.keyUp("d");
   firstVisit.keyUp("e");
-  scenes.update(0);
+  scenes.update(5);
   assert.equal(scenes.active.id, "trial");
 
   scenes.active.scene.pass();
@@ -238,9 +238,9 @@ test("a story choice branches on shared progress and returns through named spawn
   assert.equal(progress.passedTrial, true);
 
   secondVisit.keyUp("e");
+  scenes.update(5);
   // A story change after the gate has accepted a route applies to the next request.
   progress.passedTrial = false;
-  scenes.update(0);
   assert.equal(scenes.active.scene, secondVisit);
   scenes.update(0.25);
   assertSpawn("upper", "arrival", 62, -12);
@@ -331,7 +331,7 @@ test("a fade hands off at full cover, freezes updates, and consumes transition i
 
     engine.loop(0.25);
     assert.equal(engine.scenes.active.id, "first");
-    assert.deepEqual(events.at(-1), ["fade", 0.5, -800, -500, 1600, 1000]);
+    assert.deepEqual(events.at(-1), ["fade", 0.5, -640, -400, 1280, 800]);
     engine.loop(0.3);
     assert.equal(engine.scenes.active.id, "second");
     assert.deepEqual(events.slice(-5), [
@@ -339,10 +339,10 @@ test("a fade hands off at full cover, freezes updates, and consumes transition i
       ["second", "enter"],
       ["second", "screen"],
       ["second", "world"],
-      ["fade", 1, -800, -500, 1600, 1000],
+      ["fade", 1, -640, -400, 1280, 800],
     ]);
     engine.loop(0.25);
-    assert.deepEqual(events.at(-1), ["fade", 0.5, -800, -500, 1600, 1000]);
+    assert.deepEqual(events.at(-1), ["fade", 0.5, -640, -400, 1280, 800]);
     engine.loop(0.25);
     assert.equal(engine.scenes.fadeOpacity, 0);
     assert.equal(engine.scenes.inputScene.id, "second");
@@ -388,8 +388,8 @@ test("a fade hands off at full cover, freezes updates, and consumes transition i
     assert.deepEqual(
       events.filter(([, event]) => event === "click"),
       [
-        ["second", "click", 800, 500, true],
-        ["second", "click", 800, 500, false],
+      ["second", "click", 640, 400, true],
+      ["second", "click", 640, 400, false],
       ],
     );
   } finally {

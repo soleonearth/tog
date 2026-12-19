@@ -1,6 +1,7 @@
-import Player from "../player";
+import Player, { type MovementDirection } from "../player";
 import RegionTrigger from "../regionTrigger";
 import Scene from "../scene";
+import { touchInputQuery } from "../touchControls";
 import Tween from "../tween";
 import floorBackdrop from "./floorBackdrop";
 import Vec2 from "../vec2";
@@ -9,6 +10,9 @@ import type Camera from "../camera";
 import type { SpawnPoint } from "../sceneManager";
 import { AnimationClip, defineClip, keyframeClip, lerp } from "../animation";
 import { BamSpriteAssets } from "../assets/assets";
+
+const gatePrompt = new Vec2(900, -140);
+const keycapSize = 80;
 
 class Scene003IntoTheTower extends Scene {
   override readonly layers: Scene["layers"] = [
@@ -53,6 +57,7 @@ class Scene003IntoTheTower extends Scene {
   readonly player: Player;
   readonly onEnterGate: () => void;
 
+  readonly #touchInput = globalThis.matchMedia?.(touchInputQuery);
   #gateHintOpacity = new Tween(0);
   #gate = new RegionTrigger(({ x }) => x > 850, {
     onEnter: () => this.#gateHintOpacity.tweenTo(1, 0.3),
@@ -76,6 +81,17 @@ class Scene003IntoTheTower extends Scene {
     super();
     this.player = new Player(assetStore, spawn);
     this.onEnterGate = onEnterGate;
+  }
+
+  override get canWalk(): boolean {
+    return !this.#gateOpeningAnimation;
+  }
+
+  override setTouchMovement(
+    direction: MovementDirection,
+    pressed: boolean,
+  ): void {
+    if (!pressed || this.canWalk) this.player.setTouchMovement(direction, pressed);
   }
 
   override update(dt: number, camera: Camera): void {
@@ -110,31 +126,46 @@ class Scene003IntoTheTower extends Scene {
   }
 
   #drawMovementHint(ctx: RenderingContext): void {
-    // arrow
     this.drawArrow(ctx, new Vec2(-40, -200), new Vec2(40, -200), 12, "white");
-    // button "D"
-    ctx.fillStyle = "gray";
-    ctx.fillRect(new Vec2(-40, -180), new Vec2(80, 80));
-    ctx.fillStyle = "white";
-    ctx.fillRect(new Vec2(-35, -175), new Vec2(70, 70));
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = "black";
-    ctx.font = "56px m5x7";
-    ctx.fillText("D", new Vec2(0, -145));
+    if (!this.canWalk || this.#touchInput?.matches) return;
+
+    this.#drawKeycap(ctx, new Vec2(0, -140), "D");
   }
 
   #drawGateHint(ctx: RenderingContext): void {
     ctx.globalAlpha = this.#gateHintOpacity.value;
+    const showCircle = this.#touchInput?.matches;
+    this.#drawKeycap(ctx, gatePrompt, showCircle ? undefined : "E");
+    if (!showCircle) return;
+
+    ctx.fillStyle = "black";
+    const rows = [16, 24, 32, 32, 32, 32, 24, 16];
+    const rowHeight = 4;
+    const top = gatePrompt.y - (rows.length * rowHeight) / 2;
+    rows.forEach((width, index) => {
+      ctx.fillRect(
+        new Vec2(gatePrompt.x - width / 2, top + index * rowHeight),
+        new Vec2(width, rowHeight),
+      );
+    });
+  }
+
+  #drawKeycap(ctx: RenderingContext, center: Vec2, label?: string): void {
+    const halfSize = keycapSize / 2;
     ctx.fillStyle = "gray";
-    ctx.fillRect(new Vec2(900 - 40, -180), new Vec2(80, 80));
+    ctx.fillRect(
+      center.sub(new Vec2(halfSize, halfSize)),
+      new Vec2(keycapSize, keycapSize),
+    );
     ctx.fillStyle = "white";
-    ctx.fillRect(new Vec2(900 - 35, -175), new Vec2(70, 70));
+    ctx.fillRect(center.add(new Vec2(-35, -35)), new Vec2(70, 70));
+
+    if (label === undefined) return;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = "black";
     ctx.font = "56px m5x7";
-    ctx.fillText("E", new Vec2(900, -145));
+    ctx.fillText(label, center.add(new Vec2(0, -5)));
   }
 
   #drawGateLeft(ctx: RenderingContext): void {
@@ -279,19 +310,30 @@ class Scene003IntoTheTower extends Scene {
     ctx.restore();
   }
 
-  override onClick(_pos: Vec2, _left: boolean): void {}
+  override onClick(_position: Vec2, left: boolean, worldPosition?: Vec2): void {
+    if (!left || !this.#touchInput?.matches || !worldPosition) return;
+
+    const offset = worldPosition.sub(gatePrompt);
+    const halfSize = keycapSize / 2;
+    if (Math.abs(offset.x) <= halfSize && Math.abs(offset.y) <= halfSize) {
+      this.#tryOpenGate();
+    }
+  }
 
   override keyUp(key: string): void {
-    if (this.#gateOpeningAnimation) return;
-    if (key === "e" && this.#gate.contains(this.player.position)) {
-      this.#triggerEndAnimation();
-    }
+    if (!this.canWalk) return;
+    if (key === "e") this.#tryOpenGate();
     this.player.keyUp(key);
   }
 
   override keyDown(key: string): boolean {
-    if (this.#gateOpeningAnimation) return false;
-    return this.player.keyDown(key);
+    return this.canWalk && this.player.keyDown(key);
+  }
+
+  #tryOpenGate(): void {
+    if (this.canWalk && this.#gate.contains(this.player.position)) {
+      this.#triggerEndAnimation();
+    }
   }
 
   #createGateOpeningAnimation(): AnimationClip<{
