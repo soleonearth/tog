@@ -4,7 +4,7 @@ import type Camera from "./camera";
 
 export type RenderViewport = Readonly<{ width: number; height: number }>;
 
-const virtualHeight = 1000;
+const virtualHeight = 800;
 
 /** Screen coordinates start at the viewport center. World coordinates also follow the camera. */
 export type RenderLayer = Readonly<{
